@@ -20,14 +20,13 @@ use crate::{
     lifecycle::{ComponentHook, HookContext},
     observer::{
         condition::{ObserverCondition, ObserverWithCondition, ObserverWithConditionMarker},
-        observer_system_runner, ObserverRunner, ObserverSet,
+        observer_system_runner, IntoObserverOrderingTarget, ObserverRunner, ObserverSet,
     },
     prelude::*,
     system::{IntoObserverSystem, ObserverSystem},
     world::DeferredWorld,
 };
-use alloc::boxed::Box;
-use alloc::vec::Vec;
+use alloc::{boxed::Box, string::String, vec::Vec};
 use bevy_utils::prelude::DebugName;
 use smallvec::SmallVec;
 
@@ -344,6 +343,36 @@ impl Observer {
         self
     }
 
+    /// Adds this observer to the given observer set.
+    pub fn in_set<S: ObserverSet>(mut self, set: S) -> Self {
+        self.descriptor.sets.push(set.intern());
+        self
+    }
+
+    /// Makes this observer run before the target.
+    pub fn before<M>(mut self, target: impl IntoObserverOrderingTarget<M>) -> Self {
+        self.descriptor.edges.push(ObserverEdge {
+            from: EdgeTarget::This,
+            to: target.into_observer_ordering_target().0,
+        });
+        self
+    }
+
+    /// Makes this observer run after the target.
+    pub fn after<M>(mut self, target: impl IntoObserverOrderingTarget<M>) -> Self {
+        self.descriptor.edges.push(ObserverEdge {
+            from: target.into_observer_ordering_target().0,
+            to: EdgeTarget::This,
+        });
+        self
+    }
+
+    /// Sets a human-readable diagnostic name for this observer.
+    pub fn with_name(mut self, name: impl Into<String>) -> Self {
+        self.descriptor.name = Some(name.into());
+        self
+    }
+
     /// Adds a run condition to this observer.
     ///
     /// The observer will only run if all conditions return `true` (AND semantics).
@@ -412,6 +441,9 @@ pub struct ObserverDescriptor {
 
     /// Ordering edges declared for this observer.
     pub(crate) edges: Vec<ObserverEdge>,
+
+    /// A human-readable diagnostic name for this observer.
+    pub(crate) name: Option<String>,
 }
 
 /// An ordering edge declared by an [`ObserverDescriptor`].
@@ -426,20 +458,11 @@ pub(crate) struct ObserverEdge {
 /// A public-facing observer ordering edge endpoint.
 #[derive(Clone, Debug)]
 pub(crate) enum EdgeTarget {
+    /// The observer that owns this edge declaration.
+    This,
     /// A specific observer entity.
-    #[cfg_attr(
-        not(test),
-        expect(
-            dead_code,
-            reason = "Observer edge constructors are wired with the builder API in a later phase."
-        )
-    )]
     Entity(Entity),
     /// A configured observer set.
-    #[expect(
-        dead_code,
-        reason = "Observer set edge constructors are wired with the builder API in a later phase."
-    )]
     Set(crate::intern::Interned<dyn ObserverSet>),
 }
 

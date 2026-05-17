@@ -82,7 +82,10 @@ pub mod prelude {
             Message, MessageMutator, MessageReader, MessageWriter, Messages, PopulatedMessageReader,
         },
         name::{Name, NameOrEntity},
-        observer::{Observer, ObserverSet, ObserverSystemExt, On},
+        observer::{
+            IntoObserverConfigs, IntoObserverSetConfigs, Observer, ObserverSet, ObserverSystemExt,
+            On,
+        },
         query::{Added, Allow, AnyOf, Changed, Has, Or, QueryBuilder, QueryState, With, Without},
         related,
         relationship::RelationshipTarget,

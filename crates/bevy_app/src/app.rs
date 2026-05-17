@@ -13,7 +13,7 @@ use bevy_ecs::{
     error::{ErrorHandler, FallbackErrorHandler},
     intern::Interned,
     message::{message_update_system, MessageCursor},
-    observer::IntoObserver,
+    observer::{IntoObserver, IntoObserverConfigs, IntoObserverSetConfigs},
     prelude::*,
     schedule::{
         InternedSystemSet, ScheduleBuildSettings, ScheduleCleanupPolicy, ScheduleError,
@@ -1459,6 +1459,21 @@ impl App {
     /// ```
     pub fn add_observer<M>(&mut self, observer: impl IntoObserver<M>) -> &mut Self {
         self.world_mut().add_observer(observer);
+        self
+    }
+
+    /// Adds multiple observers to the [`World`].
+    pub fn add_observers<M>(&mut self, observers: impl IntoObserverConfigs<M>) -> &mut Self {
+        self.world_mut().add_observers(observers);
+        self
+    }
+
+    /// Configures observer sets.
+    pub fn configure_observer_sets<M>(
+        &mut self,
+        sets: impl IntoObserverSetConfigs<M>,
+    ) -> &mut Self {
+        self.world_mut().configure_observer_sets(sets);
         self
     }
 

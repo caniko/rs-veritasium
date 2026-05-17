@@ -18,6 +18,8 @@ pub use runner::*;
 pub use set::*;
 pub use system_param::*;
 
+use alloc::vec::Vec;
+
 use crate::{
     change_detection::MaybeLocation,
     event::Event,
@@ -56,6 +58,38 @@ impl World {
     /// Panics if the given system is an exclusive system.
     pub fn add_observer<M>(&mut self, observer: impl IntoObserver<M>) -> EntityWorldMut<'_> {
         self.spawn(observer.into_observer())
+    }
+
+    /// Spawns multiple "global" [`Observer`]s.
+    ///
+    /// This accepts tuples of observers and observer configuration methods such
+    /// as [`IntoObserverConfigs::chain`] and [`IntoObserverConfigs::in_set`].
+    pub fn add_observers<M>(&mut self, observers: impl IntoObserverConfigs<M>) -> Vec<Entity> {
+        let (observers, chain_edges) = observers.into_configs().into_parts();
+        let mut spawned = Vec::with_capacity(observers.len());
+
+        for (index, mut observer) in observers.into_iter().enumerate() {
+            for &(from, to) in &chain_edges {
+                if to == index
+                    && let Some(&from_entity) = spawned.get(from)
+                {
+                    observer.descriptor.edges.push(ObserverEdge {
+                        from: EdgeTarget::Entity(from_entity),
+                        to: EdgeTarget::This,
+                    });
+                }
+            }
+
+            let entity = self.add_observer(observer).id();
+            spawned.push(entity);
+        }
+
+        spawned
+    }
+
+    /// Configures observer sets.
+    pub fn configure_observer_sets<M>(&mut self, sets: impl IntoObserverSetConfigs<M>) {
+        self.observers.configure_sets(sets.into_configs());
     }
 
     /// Triggers the given [`Event`], which will run any [`Observer`]s watching for it.
@@ -1498,6 +1532,139 @@ mod tests {
             .get_observers_mut(event_key)
             .component_observers()
             .contains_key(&a));
+    }
+
+    #[derive(ObserverSet, Debug, Clone, Copy, PartialEq, Eq, Hash)]
+    struct TestObserverSetA;
+
+    #[derive(ObserverSet, Debug, Clone, Copy, PartialEq, Eq, Hash)]
+    struct TestObserverSetB;
+
+    #[test]
+    fn observer_chain_three() {
+        let mut world = World::new();
+        world.init_resource::<Order>();
+
+        world.add_observers(
+            (
+                |_: On<EventA>, mut order: ResMut<Order>| order.observed("a"),
+                |_: On<EventA>, mut order: ResMut<Order>| order.observed("b"),
+                |_: On<EventA>, mut order: ResMut<Order>| order.observed("c"),
+            )
+                .chain(),
+        );
+
+        world.trigger(EventA);
+        assert_eq!(vec!["a", "b", "c"], world.resource::<Order>().0);
+    }
+
+    #[test]
+    fn observer_tuple_in_set_applies_to_all() {
+        let mut world = World::new();
+        world.init_resource::<Order>();
+
+        world.add_observers(
+            (|_: On<EventA>, mut order: ResMut<Order>| order.observed("after"))
+                .after(TestObserverSetA),
+        );
+        world.add_observers(
+            (
+                |_: On<EventA>, mut order: ResMut<Order>| order.observed("a"),
+                |_: On<EventA>, mut order: ResMut<Order>| order.observed("b"),
+            )
+                .in_set(TestObserverSetA),
+        );
+
+        world.trigger(EventA);
+        assert_eq!(vec!["a", "b", "after"], world.resource::<Order>().0);
+    }
+
+    #[test]
+    fn observer_tuple_after_applies_to_all() {
+        let mut world = World::new();
+        world.init_resource::<Order>();
+
+        let before = world
+            .add_observer(|_: On<EventA>, mut order: ResMut<Order>| order.observed("before"))
+            .id();
+        world.add_observers(
+            (
+                |_: On<EventA>, mut order: ResMut<Order>| order.observed("a"),
+                |_: On<EventA>, mut order: ResMut<Order>| order.observed("b"),
+            )
+                .after(before),
+        );
+
+        world.trigger(EventA);
+        assert_eq!(vec!["before", "a", "b"], world.resource::<Order>().0);
+    }
+
+    #[test]
+    fn observer_set_chain() {
+        let mut world = World::new();
+        world.init_resource::<Order>();
+        world.configure_observer_sets((TestObserverSetA, TestObserverSetB).chain());
+
+        world.add_observer(
+            Observer::new(|_: On<EventA>, mut order: ResMut<Order>| order.observed("b"))
+                .in_set(TestObserverSetB),
+        );
+        world.add_observer(
+            Observer::new(|_: On<EventA>, mut order: ResMut<Order>| order.observed("a"))
+                .in_set(TestObserverSetA),
+        );
+
+        world.trigger(EventA);
+        assert_eq!(vec!["a", "b"], world.resource::<Order>().0);
+    }
+
+    #[test]
+    fn observer_naming_appears_in_dispatch_order() {
+        let mut world = World::new();
+        world.add_observer(
+            Observer::new(|_: On<EventA>| {}).with_name("named observer"),
+        );
+        world.flush();
+
+        let event_key = world.event_key::<EventA>().unwrap();
+        let order = world.observers.dispatch_order_for_with_names(event_key);
+
+        assert_eq!(order[0].1, Some("named observer"));
+    }
+
+    #[test]
+    fn observer_dispatch_order_for_set_filters_correctly() {
+        let mut world = World::new();
+        let a = world
+            .add_observer(Observer::new(|_: On<EventA>| {}).in_set(TestObserverSetA))
+            .id();
+        world.add_observer(Observer::new(|_: On<EventA>| {}).in_set(TestObserverSetB));
+        world.flush();
+
+        let event_key = world.event_key::<EventA>().unwrap();
+        let order = world
+            .observers
+            .dispatch_order_for_set(event_key, TestObserverSetA.intern());
+
+        assert_eq!(order, vec![a]);
+    }
+
+    #[test]
+    fn observer_dispatch_order_for_target_filters_correctly() {
+        let mut world = World::new();
+        let target = world.spawn_empty().id();
+        let observer = world
+            .add_observer(Observer::new(|_: On<EntityEventA>| {}).with_entity(target))
+            .id();
+        world.add_observer(|_: On<EntityEventA>| {});
+        world.flush();
+
+        let event_key = world.event_key::<EntityEventA>().unwrap();
+        let order = world
+            .observers
+            .dispatch_order_for_target(event_key, target);
+
+        assert_eq!(order, vec![observer]);
     }
 
     #[derive(Resource)]

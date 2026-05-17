@@ -20,7 +20,10 @@ use crate::{
     entity::{Entity, EntityHashMap},
     event::EventKey,
     intern::Interned,
-    observer::{EdgeTarget, ObserverDescriptor, ObserverRunner, ObserverSet},
+    observer::{
+        EdgeTarget, InternedObserverSet, ObserverDescriptor, ObserverRunner, ObserverSet,
+        ObserverSetConfigs,
+    },
     schedule::graph::{DiGraph, DiGraphToposortError, Direction, GraphNodeId},
     world::DeferredWorld,
 };
@@ -47,20 +50,24 @@ pub struct Observers {
     // Observer set hierarchy declarations. Populated by observer set configuration in a later phase.
     #[expect(dead_code, reason = "Observer set dispatch is wired in a later phase.")]
     set_hierarchy: HashMap<Interned<dyn ObserverSet>, SmallVec<[Interned<dyn ObserverSet>; 2]>>,
+    set_edges: Vec<(InternedObserverSet, InternedObserverSet)>,
 }
 
 impl Observers {
     pub(crate) fn get_observers_mut(&mut self, event_key: EventKey) -> &mut CachedObservers {
         use crate::lifecycle::*;
 
-        match event_key {
+        let set_edges = self.set_edges.clone();
+        let cache = match event_key {
             ADD => &mut self.add,
             INSERT => &mut self.insert,
             DISCARD => &mut self.discard,
             REMOVE => &mut self.remove,
             DESPAWN => &mut self.despawn,
             _ => self.cache.entry(event_key).or_default(),
-        }
+        };
+        cache.configure_set_edges(&set_edges);
+        cache
     }
 
     /// Attempts to get the observers for the given `event_key`.
@@ -92,14 +99,17 @@ impl Observers {
     ) -> Option<&mut CachedObservers> {
         use crate::lifecycle::*;
 
-        match event_key {
+        let set_edges = self.set_edges.clone();
+        let cache = match event_key {
             ADD => Some(&mut self.add),
             INSERT => Some(&mut self.insert),
             DISCARD => Some(&mut self.discard),
             REMOVE => Some(&mut self.remove),
             DESPAWN => Some(&mut self.despawn),
             _ => self.cache.get_mut(&event_key),
-        }
+        }?;
+        cache.configure_set_edges(&set_edges);
+        Some(cache)
     }
 
     pub(crate) fn is_archetype_cached(event_key: EventKey) -> Option<ArchetypeFlags> {
@@ -140,6 +150,60 @@ impl Observers {
             flags.insert(ArchetypeFlags::ON_DESPAWN_OBSERVER);
         }
     }
+
+    pub(crate) fn configure_sets(&mut self, configs: ObserverSetConfigs) {
+        let edges = configs.chain_edges();
+        for edge in edges {
+            if !self.set_edges.contains(&edge) {
+                self.set_edges.push(edge);
+            }
+        }
+
+        self.add.configure_set_edges(&self.set_edges);
+        self.insert.configure_set_edges(&self.set_edges);
+        self.discard.configure_set_edges(&self.set_edges);
+        self.remove.configure_set_edges(&self.set_edges);
+        self.despawn.configure_set_edges(&self.set_edges);
+
+        for cache in self.cache.values_mut() {
+            cache.configure_set_edges(&self.set_edges);
+        }
+    }
+
+    /// Returns the sorted dispatch order for observers registered to `event_key`.
+    pub fn dispatch_order_for(&mut self, event_key: EventKey) -> Vec<Entity> {
+        self.try_get_observers_mut(event_key)
+            .map(CachedObservers::dispatch_order)
+            .unwrap_or_default()
+    }
+
+    /// Returns the sorted dispatch order for observers in `set` registered to `event_key`.
+    pub fn dispatch_order_for_set(
+        &mut self,
+        event_key: EventKey,
+        set: InternedObserverSet,
+    ) -> Vec<Entity> {
+        self.try_get_observers_mut(event_key)
+            .map(|cache| cache.dispatch_order_for_set(set))
+            .unwrap_or_default()
+    }
+
+    /// Returns the sorted dispatch order for observers targeting `target` registered to `event_key`.
+    pub fn dispatch_order_for_target(&mut self, event_key: EventKey, target: Entity) -> Vec<Entity> {
+        self.try_get_observers_mut(event_key)
+            .map(|cache| cache.dispatch_order_for_target(target))
+            .unwrap_or_default()
+    }
+
+    /// Returns the sorted dispatch order and diagnostic names for observers registered to `event_key`.
+    pub fn dispatch_order_for_with_names(
+        &mut self,
+        event_key: EventKey,
+    ) -> Vec<(Entity, Option<&str>)> {
+        self.try_get_observers_mut(event_key)
+            .map(CachedObservers::dispatch_order_with_names)
+            .unwrap_or_default()
+    }
 }
 
 /// Identifier for an observer node in [`CachedObservers`].
@@ -167,12 +231,14 @@ impl GraphNodeId for NodeId {
 }
 
 /// Observer data stored once per registered observer/event-key pair.
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Debug)]
 pub struct ObserverNode {
     /// The entity that owns the observer component.
     pub observer: Entity,
     /// The function used to run the observer.
     pub runner: ObserverRunner,
+    /// A human-readable diagnostic name for this observer.
+    pub name: Option<alloc::string::String>,
     sort_key: u64,
 }
 
@@ -219,6 +285,7 @@ pub struct CachedObservers {
     by_component: HashMap<ComponentId, ComponentBucket>,
     sets: HashMap<Interned<dyn ObserverSet>, SmallVec<[NodeId; 4]>>,
     edges: Vec<ObserverEdgeResolved>,
+    set_edges: Vec<(InternedObserverSet, InternedObserverSet)>,
     observer_to_node: EntityHashMap<NodeId>,
     dirty: bool,
     next_sort_key: u64,
@@ -291,6 +358,7 @@ impl CachedObservers {
         self.nodes.push(ObserverNode {
             observer,
             runner,
+            name: descriptor.name.clone(),
             sort_key: self.next_sort_key,
         });
         self.next_sort_key = self.next_sort_key.wrapping_add(1);
@@ -328,8 +396,8 @@ impl CachedObservers {
         for edge in &descriptor.edges {
             self.edges.push(ObserverEdgeResolved {
                 owner: observer,
-                from: edge.from.clone(),
-                to: edge.to.clone(),
+                from: edge_target_for_owner(&edge.from, observer),
+                to: edge_target_for_owner(&edge.to, observer),
             });
         }
 
@@ -446,6 +514,20 @@ impl CachedObservers {
         self.debug_assert_sorted_indices();
     }
 
+    fn configure_set_edges(&mut self, set_edges: &[(InternedObserverSet, InternedObserverSet)]) {
+        let len = self.set_edges.len();
+        for edge in set_edges {
+            if !self.set_edges.contains(edge) {
+                self.set_edges.push(*edge);
+            }
+        }
+
+        if self.set_edges.len() != len {
+            self.dirty = true;
+            self.resort();
+        }
+    }
+
     fn rebuild_order(&mut self) {
         let insertion_order = self.insertion_order();
         let mut graph = DiGraph::<NodeId>::with_capacity(self.nodes.len(), self.edges.len());
@@ -457,6 +539,17 @@ impl CachedObservers {
         for edge in &self.edges {
             let from_nodes = self.resolve_edge_target(&edge.from);
             let to_nodes = self.resolve_edge_target(&edge.to);
+
+            for &from in &from_nodes {
+                for &to in &to_nodes {
+                    graph.add_edge(from, to);
+                }
+            }
+        }
+
+        for &(from_set, to_set) in &self.set_edges {
+            let from_nodes = self.resolve_edge_target(&EdgeTarget::Set(from_set));
+            let to_nodes = self.resolve_edge_target(&EdgeTarget::Set(to_set));
 
             for &from in &from_nodes {
                 for &to in &to_nodes {
@@ -491,6 +584,7 @@ impl CachedObservers {
 
     fn resolve_edge_target(&self, target: &EdgeTarget) -> SmallVec<[NodeId; 4]> {
         match target {
+            EdgeTarget::This => SmallVec::new(),
             EdgeTarget::Entity(entity) => self
                 .observer_to_node
                 .get(entity)
@@ -505,6 +599,45 @@ impl CachedObservers {
                 nodes.iter().copied().collect()
             }
         }
+    }
+
+    pub(crate) fn dispatch_order(&mut self) -> Vec<Entity> {
+        self.resort();
+        self.order
+            .iter()
+            .map(|node_id| self.nodes[node_id.index()].observer)
+            .collect()
+    }
+
+    pub(crate) fn dispatch_order_for_set(&mut self, set: InternedObserverSet) -> Vec<Entity> {
+        self.resort();
+        self.sets
+            .get(&set)
+            .into_iter()
+            .flatten()
+            .map(|node_id| self.nodes[node_id.index()].observer)
+            .collect()
+    }
+
+    pub(crate) fn dispatch_order_for_target(&mut self, target: Entity) -> Vec<Entity> {
+        self.resort();
+        self.by_entity
+            .get(&target)
+            .into_iter()
+            .flatten()
+            .map(|node_id| self.nodes[node_id.index()].observer)
+            .collect()
+    }
+
+    pub(crate) fn dispatch_order_with_names(&mut self) -> Vec<(Entity, Option<&str>)> {
+        self.resort();
+        self.order
+            .iter()
+            .map(|node_id| {
+                let node = &self.nodes[node_id.index()];
+                (node.observer, node.name.as_deref())
+            })
+            .collect()
     }
 
     fn cycle_members(&self, error: &DiGraphToposortError<NodeId>) -> Vec<Vec<Entity>> {
@@ -699,6 +832,14 @@ pub(crate) unsafe fn run_ordered<const N: usize>(
 fn push_unique<const N: usize>(nodes: &mut SmallVec<[NodeId; N]>, node_id: NodeId) {
     if !nodes.contains(&node_id) {
         nodes.push(node_id);
+    }
+}
+
+fn edge_target_for_owner(target: &EdgeTarget, owner: Entity) -> EdgeTarget {
+    match target {
+        EdgeTarget::This => EdgeTarget::Entity(owner),
+        EdgeTarget::Entity(entity) => EdgeTarget::Entity(*entity),
+        EdgeTarget::Set(set) => EdgeTarget::Set(*set),
     }
 }
 
