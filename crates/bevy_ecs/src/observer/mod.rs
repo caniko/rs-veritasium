@@ -1600,6 +1600,50 @@ mod tests {
     }
 
     #[test]
+    fn observer_distributive_run_if_three() {
+        #[derive(Resource)]
+        struct Gate;
+
+        let mut world = World::new();
+        world.init_resource::<Order>();
+
+        world.add_observers(
+            (
+                |_: On<EventA>, mut order: ResMut<Order>| order.observed("a"),
+                |_: On<EventA>, mut order: ResMut<Order>| order.observed("b"),
+                |_: On<EventA>, mut order: ResMut<Order>| order.observed("c"),
+            )
+                .distributive_run_if(resource_exists::<Gate>),
+        );
+
+        world.trigger(EventA);
+        assert!(world.resource::<Order>().0.is_empty());
+
+        world.insert_resource(Gate);
+        world.trigger(EventA);
+        assert_eq!(vec!["a", "b", "c"], world.resource::<Order>().0);
+    }
+
+    #[test]
+    fn observer_run_if_with_ordering() {
+        let mut world = World::new();
+        world.insert_resource(RunConditionFlag(false));
+        world.init_resource::<Order>();
+
+        let first = world
+            .add_observer(|_: On<EventA>, mut order: ResMut<Order>| order.observed("first"))
+            .id();
+        world.add_observer(
+            Observer::new(|_: On<EventA>, mut order: ResMut<Order>| order.observed("second"))
+                .after(first)
+                .run_if(|flag: Res<RunConditionFlag>| flag.0),
+        );
+
+        world.trigger(EventA);
+        assert_eq!(vec!["first"], world.resource::<Order>().0);
+    }
+
+    #[test]
     fn observer_set_chain() {
         let mut world = World::new();
         world.init_resource::<Order>();

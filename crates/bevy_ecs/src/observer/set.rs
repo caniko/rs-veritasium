@@ -7,6 +7,7 @@ use crate::{
     entity::Entity,
     intern::Interned,
     observer::{EdgeTarget, Observer, ObserverEdge},
+    schedule::SystemCondition,
 };
 
 pub use bevy_ecs_macros::ObserverSet;
@@ -118,6 +119,16 @@ impl ObserverConfigs {
         self
     }
 
+    /// Adds a run condition to each observer in this collection.
+    pub fn distributive_run_if<M>(mut self, condition: impl SystemCondition<M> + Clone) -> Self {
+        self.observers = self
+            .observers
+            .into_iter()
+            .map(|observer| observer.run_if(condition.clone()))
+            .collect();
+        self
+    }
+
     pub(crate) fn into_parts(self) -> (Vec<Observer>, Vec<(usize, usize)>) {
         (self.observers, self.chain_edges)
     }
@@ -157,6 +168,11 @@ pub trait IntoObserverConfigs<Marker>: Sized {
     /// Treats this collection as a sequence of observers.
     fn chain(self) -> ObserverConfigs {
         self.into_configs().chain()
+    }
+
+    /// Adds a run condition to each observer in this collection.
+    fn distributive_run_if<M>(self, condition: impl SystemCondition<M> + Clone) -> ObserverConfigs {
+        self.into_configs().distributive_run_if(condition)
     }
 }
 
