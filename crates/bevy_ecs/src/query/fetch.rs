@@ -2492,12 +2492,13 @@ impl<T: Component<Mutability = Mutable>> ContiguousQueryData for &mut T {
 /// [`QueryData`] used by [`MediatedMut`](crate::system::MediatedMut) to
 /// authorize writes to [`MediatedAccess`] components.
 ///
-/// TODO(mediated-access): seal so downstream cannot name
-/// `Query<MediatedWrite<T>>` and obtain an unmediated `Mut<T>`. A plain
-/// `pub(crate)` leaks through `MediatedMut`'s `SystemParam::State` (E0446);
-/// sealing needs a wrapper state type. Tracked for the hardening pass.
+/// Sealed to `pub(crate)`: downstream code must not be able to name
+/// `Query<MediatedWrite<T>>` and thereby obtain an unmediated `Mut<T>`,
+/// bypassing the `MediatedMut<T>` monopoly on in-place mutation. It is kept out
+/// of `MediatedMut`'s public `SystemParam::State` by the `MediatedMutState`
+/// wrapper (otherwise this `pub(crate)` type would leak, E0446).
 #[doc(hidden)]
-pub struct MediatedWrite<T: MediatedAccess>(PhantomData<T>);
+pub(crate) struct MediatedWrite<T: MediatedAccess>(PhantomData<T>);
 
 /// SAFETY:
 /// `fetch` accesses a single component mutably.

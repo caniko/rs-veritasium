@@ -39,14 +39,23 @@ impl<T: MediatedAccess> MediatedMut<'_, '_, T> {
     }
 }
 
+/// Opaque [`SystemParam::State`] for [`MediatedMut`].
+///
+/// Wraps the underlying [`QueryState`] so the crate-private [`MediatedWrite`]
+/// query data does not appear in `MediatedMut`'s public `SystemParam` interface.
+/// Without this wrapper, sealing `MediatedWrite` to `pub(crate)` would leak it
+/// through the public `State` associated type (E0446).
+#[doc(hidden)]
+pub struct MediatedMutState<T: MediatedAccess>(QueryState<MediatedWrite<T>>);
+
 // SAFETY: `MediatedMut` delegates all access registration, validation, and fetching to
 // `Query<MediatedWrite<T>>`, which registers authorized write access for `T`.
 unsafe impl<T: MediatedAccess> SystemParam for MediatedMut<'_, '_, T> {
-    type State = QueryState<MediatedWrite<T>>;
+    type State = MediatedMutState<T>;
     type Item<'w, 's> = MediatedMut<'w, 's, T>;
 
     fn init_state(world: &mut World) -> Self::State {
-        QueryState::new(world)
+        MediatedMutState(QueryState::new(world))
     }
 
     fn init_access(
@@ -56,7 +65,7 @@ unsafe impl<T: MediatedAccess> SystemParam for MediatedMut<'_, '_, T> {
         world: &mut World,
     ) {
         <MediatedQuery<'_, '_, T> as SystemParam>::init_access(
-            state,
+            &state.0,
             system_meta,
             component_access_set,
             world,
@@ -74,7 +83,7 @@ unsafe impl<T: MediatedAccess> SystemParam for MediatedMut<'_, '_, T> {
             // SAFETY: Access registration is delegated to `Query<MediatedWrite<T>>`.
             query: unsafe {
                 <MediatedQuery<'w, 's, T> as SystemParam>::get_param(
-                    state,
+                    &mut state.0,
                     system_meta,
                     world,
                     change_tick,
