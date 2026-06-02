@@ -5,14 +5,14 @@ mod constants;
 mod info;
 mod register;
 mod required;
-mod restricted_access;
+mod mediated_access;
 
 pub use clone::*;
 pub use constants::*;
 pub use info::*;
 pub use register::*;
 pub use required::*;
-pub use restricted_access::*;
+pub use mediated_access::*;
 
 use crate::{
     entity::EntityMapper,
@@ -21,7 +21,7 @@ use crate::{
     system::{Local, SystemParam},
     world::{FromWorld, World},
 };
-pub use bevy_ecs_macros::{Component, RestrictedAccess};
+pub use bevy_ecs_macros::{Component, MediatedAccess};
 use core::{fmt::Debug, marker::PhantomData, ops::Deref};
 
 /// A data type that can be used to store data for an [entity].
@@ -514,24 +514,24 @@ pub trait Component: Send + Sync + 'static {
     /// A constant indicating the storage type used for this component.
     const STORAGE_TYPE: StorageType;
 
-    /// Whether this component opts into restricted mutable access.
+    /// Whether this component opts into mediated mutable access.
     ///
-    /// Components marked with [`RestrictedAccess`] are intended to be mutated
-    /// through [`RestrictedMut`](crate::system::RestrictedMut), allowing
+    /// Components marked with [`MediatedAccess`] are intended to be mutated
+    /// through [`MediatedMut`](crate::system::MediatedMut), allowing
     /// framework code to mediate writes for use cases like auditing,
     /// serialization, or replication.
-    const RESTRICTED_ACCESS: bool = false;
+    const MEDIATED_ACCESS: bool = false;
 
     /// A marker type to assist Bevy with determining if this component is
-    /// mutable, restricted mutable, or immutable. Mutable components will have
-    /// [`Component<Mutability = Mutable>`], restricted mutable components will
-    /// have [`Component<Mutability = RestrictedMutable>`], while immutable
+    /// mutable, mediated mutable, or immutable. Mutable components will have
+    /// [`Component<Mutability = Mutable>`], mediated mutable components will
+    /// have [`Component<Mutability = MediatedMutable>`], while immutable
     /// components will instead have [`Component<Mutability = Immutable>`].
     ///
     /// * For a component to be mutable, this type must be [`Mutable`].
     /// * For a component to be immutable, this type must be [`Immutable`].
     /// * For a component to restrict mutable access, this type must be
-    ///   [`RestrictedMutable`].
+    ///   [`MediatedMutable`].
     type Mutability: ComponentMutability;
 
     /// Gets the `on_add` [`ComponentHook`] for this [`Component`] if one is defined.
@@ -677,7 +677,7 @@ mod private {
 /// The mutability option for a [`Component`]. This can either be:
 /// * [`Mutable`]
 /// * [`Immutable`]
-/// * [`RestrictedMutable`]
+/// * [`MediatedMutable`]
 ///
 /// This is controlled through either [`Component::Mutability`] or `#[component(immutable)]`
 /// when using the derive macro.
@@ -729,14 +729,14 @@ impl ComponentMutability for Mutable {
 }
 
 /// Parameter indicating a [`Component`] is mutable only through
-/// [`RestrictedMut`](crate::system::RestrictedMut).
+/// [`MediatedMut`](crate::system::MediatedMut).
 ///
 /// See [`ComponentMutability`] for details.
-pub struct RestrictedMutable;
+pub struct MediatedMutable;
 
-impl private::Seal for RestrictedMutable {}
+impl private::Seal for MediatedMutable {}
 
-impl ComponentMutability for RestrictedMutable {
+impl ComponentMutability for MediatedMutable {
     const MUTABLE: bool = true;
 }
 

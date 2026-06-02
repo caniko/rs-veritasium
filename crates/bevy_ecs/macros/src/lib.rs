@@ -9,7 +9,7 @@ mod message;
 mod query_data;
 mod query_filter;
 mod resource;
-mod restricted_access;
+mod mediated_access;
 mod template;
 mod variant_defaults;
 mod world_query;
@@ -855,13 +855,13 @@ pub fn derive_component(input: TokenStream) -> TokenStream {
     TokenStream::from(impl_component)
 }
 
-/// Implement the `RestrictedAccess` trait and a restricted `Component` impl.
+/// Implement the `MediatedAccess` trait and a mediated `Component` impl.
 #[proc_macro_derive(
-    RestrictedAccess,
+    MediatedAccess,
     attributes(component, require, relationship, relationship_target, entities)
 )]
-pub fn derive_restricted_access(input: TokenStream) -> TokenStream {
-    restricted_access::derive_restricted_access(input)
+pub fn derive_mediated_access(input: TokenStream) -> TokenStream {
+    mediated_access::derive_mediated_access(input)
 }
 
 /// Implement the `FromWorld` trait.

@@ -74,7 +74,7 @@ pub mod prelude {
             ContiguousMut, ContiguousRef, DetectChanges, DetectChangesMut, Mut, Ref,
         },
         children,
-        component::{Component, RestrictedAccess},
+        component::{Component, MediatedAccess},
         entity::{ContainsEntity, Entity, EntityMapper},
         error::{BevyError, Result, ResultSeverityExt, Severity},
         event::{EntityEvent, Event},
@@ -100,7 +100,7 @@ pub mod prelude {
         system::{
             Command, Commands, Deferred, EntityCommand, EntityCommands, If, In, InMut, InRef,
             IntoSystem, Local, NonSend, NonSendMut, ParamSet, Populated, Query, ReadOnlySystem,
-            Res, ResMut, RestrictedMut, Single, System, SystemIn, SystemInput, SystemParamBuilder,
+            Res, ResMut, MediatedMut, Single, System, SystemIn, SystemInput, SystemParamBuilder,
             SystemParamFunction,
         },
         template::{template, FromTemplate, Template},

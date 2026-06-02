@@ -1,13 +1,13 @@
 use bevy_ecs::prelude::*;
 
-#[derive(RestrictedAccess)]
-struct Restricted;
+#[derive(MediatedAccess)]
+struct Mediated;
 
-fn unauthorized_query(mut query: Query<&mut Restricted>) {
+fn unauthorized_query(mut query: Query<&mut Mediated>) {
     //~^ E0271
-    for mut restricted in query.iter_mut() {
+    for mut mediated in query.iter_mut() {
         //~^ E0599
-        let _ = &mut *restricted;
+        let _ = &mut *mediated;
     }
 }
 

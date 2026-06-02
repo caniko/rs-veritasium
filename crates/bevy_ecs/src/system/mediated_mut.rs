@@ -1,29 +1,29 @@
 use crate::{
     change_detection::{Mut, Tick},
-    component::RestrictedAccess,
+    component::MediatedAccess,
     entity::Entity,
-    query::{FilteredAccessSet, QueryEntityError, QueryState, RestrictedWrite},
+    query::{FilteredAccessSet, QueryEntityError, QueryState, MediatedWrite},
     system::{Query, SystemMeta, SystemParam, SystemParamValidationError},
     world::{unsafe_world_cell::UnsafeWorldCell, World},
 };
 
-type RestrictedQuery<'w, 's, T> = Query<'w, 's, RestrictedWrite<T>>;
+type MediatedQuery<'w, 's, T> = Query<'w, 's, MediatedWrite<T>>;
 
 /// A [`SystemParam`] that provides authorized mutable access to components
-/// marked with [`RestrictedAccess`].
+/// marked with [`MediatedAccess`].
 ///
-/// Use this instead of `Query<&mut T>` for restricted components.
-pub struct RestrictedMut<'w, 's, T: RestrictedAccess> {
-    query: RestrictedQuery<'w, 's, T>,
+/// Use this instead of `Query<&mut T>` for mediated components.
+pub struct MediatedMut<'w, 's, T: MediatedAccess> {
+    query: MediatedQuery<'w, 's, T>,
 }
 
-impl<T: RestrictedAccess> RestrictedMut<'_, '_, T> {
-    /// Gets authorized mutable access to the restricted component on `entity`.
+impl<T: MediatedAccess> MediatedMut<'_, '_, T> {
+    /// Gets authorized mutable access to the mediated component on `entity`.
     pub fn get_mut(&mut self, entity: Entity) -> Result<Mut<'_, T>, QueryEntityError> {
         self.query.get_mut(entity)
     }
 
-    /// Mutates the restricted component on `entity` through `f`.
+    /// Mutates the mediated component on `entity` through `f`.
     pub fn modify<R>(
         &mut self,
         entity: Entity,
@@ -33,17 +33,17 @@ impl<T: RestrictedAccess> RestrictedMut<'_, '_, T> {
         Ok(f(&mut component))
     }
 
-    /// Iterates over all matching restricted components with authorized mutable access.
+    /// Iterates over all matching mediated components with authorized mutable access.
     pub fn iter_mut(&mut self) -> impl Iterator<Item = Mut<'_, T>> + '_ {
         self.query.iter_mut()
     }
 }
 
-// SAFETY: `RestrictedMut` delegates all access registration, validation, and fetching to
-// `Query<RestrictedWrite<T>>`, which registers authorized write access for `T`.
-unsafe impl<T: RestrictedAccess> SystemParam for RestrictedMut<'_, '_, T> {
-    type State = QueryState<RestrictedWrite<T>>;
-    type Item<'w, 's> = RestrictedMut<'w, 's, T>;
+// SAFETY: `MediatedMut` delegates all access registration, validation, and fetching to
+// `Query<MediatedWrite<T>>`, which registers authorized write access for `T`.
+unsafe impl<T: MediatedAccess> SystemParam for MediatedMut<'_, '_, T> {
+    type State = QueryState<MediatedWrite<T>>;
+    type Item<'w, 's> = MediatedMut<'w, 's, T>;
 
     fn init_state(world: &mut World) -> Self::State {
         QueryState::new(world)
@@ -55,7 +55,7 @@ unsafe impl<T: RestrictedAccess> SystemParam for RestrictedMut<'_, '_, T> {
         component_access_set: &mut FilteredAccessSet,
         world: &mut World,
     ) {
-        <RestrictedQuery<'_, '_, T> as SystemParam>::init_access(
+        <MediatedQuery<'_, '_, T> as SystemParam>::init_access(
             state,
             system_meta,
             component_access_set,
@@ -70,10 +70,10 @@ unsafe impl<T: RestrictedAccess> SystemParam for RestrictedMut<'_, '_, T> {
         world: UnsafeWorldCell<'w>,
         change_tick: Tick,
     ) -> Result<Self::Item<'w, 's>, SystemParamValidationError> {
-        Ok(RestrictedMut {
-            // SAFETY: Access registration is delegated to `Query<RestrictedWrite<T>>`.
+        Ok(MediatedMut {
+            // SAFETY: Access registration is delegated to `Query<MediatedWrite<T>>`.
             query: unsafe {
-                <RestrictedQuery<'w, 's, T> as SystemParam>::get_param(
+                <MediatedQuery<'w, 's, T> as SystemParam>::get_param(
                     state,
                     system_meta,
                     world,
@@ -87,16 +87,16 @@ unsafe impl<T: RestrictedAccess> SystemParam for RestrictedMut<'_, '_, T> {
 #[cfg(test)]
 mod tests {
     use crate::{
-        component::RestrictedAccess,
+        component::MediatedAccess,
         entity::Entity,
         resource::Resource,
         schedule::Schedule,
-        system::{Res, RestrictedMut, SystemParam},
+        system::{Res, MediatedMut, SystemParam},
         world::World,
     };
 
-    #[derive(RestrictedAccess)]
-    struct RestrictedCounter(u32);
+    #[derive(MediatedAccess)]
+    struct MediatedCounter(u32);
 
     #[derive(Resource)]
     struct Target(Entity);
@@ -104,15 +104,15 @@ mod tests {
     fn assert_send_sync<T: Send + Sync>() {}
 
     #[test]
-    fn restricted_mut_systemparam_works() {
+    fn mediated_mut_systemparam_works() {
         assert_send_sync::<
-            <RestrictedMut<'static, 'static, RestrictedCounter> as SystemParam>::State,
+            <MediatedMut<'static, 'static, MediatedCounter> as SystemParam>::State,
         >();
 
-        fn increment(mut counters: RestrictedMut<RestrictedCounter>, target: Res<Target>) {
+        fn increment(mut counters: MediatedMut<MediatedCounter>, target: Res<Target>) {
             counters
                 .modify(target.0, |counter| counter.0 += 1)
-                .expect("target should have RestrictedCounter");
+                .expect("target should have MediatedCounter");
 
             for mut counter in counters.iter_mut() {
                 counter.0 += 1;
@@ -120,7 +120,7 @@ mod tests {
         }
 
         let mut world = World::new();
-        let entity = world.spawn(RestrictedCounter(1)).id();
+        let entity = world.spawn(MediatedCounter(1)).id();
         world.insert_resource(Target(entity));
 
         let mut schedule = Schedule::default();
@@ -128,7 +128,7 @@ mod tests {
         schedule.run(&mut world);
 
         let value = world
-            .query::<&RestrictedCounter>()
+            .query::<&MediatedCounter>()
             .single(&world)
             .expect("one counter should exist")
             .0;

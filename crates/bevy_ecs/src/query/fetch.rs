@@ -5,7 +5,7 @@ use crate::{
         ComponentTicksMut, ComponentTicksRef, ContiguousComponentTicksMut,
         ContiguousComponentTicksRef, ContiguousMut, ContiguousRef, MaybeLocation, Tick,
     },
-    component::{Component, ComponentId, Components, Mutable, RestrictedAccess, StorageType},
+    component::{Component, ComponentId, Components, Mutable, MediatedAccess, StorageType},
     entity::{Entities, Entity, EntityLocation},
     query::{
         access_iter::{EcsAccessLevel, EcsAccessType},
@@ -2489,22 +2489,22 @@ impl<T: Component<Mutability = Mutable>> ContiguousQueryData for &mut T {
     }
 }
 
-/// [`QueryData`] used by [`RestrictedMut`](crate::system::RestrictedMut) to
-/// authorize writes to [`RestrictedAccess`] components.
+/// [`QueryData`] used by [`MediatedMut`](crate::system::MediatedMut) to
+/// authorize writes to [`MediatedAccess`] components.
 ///
 /// TODO(mediated-access): seal so downstream cannot name
-/// `Query<RestrictedWrite<T>>` and obtain an unrestricted `Mut<T>`. A plain
-/// `pub(crate)` leaks through `RestrictedMut`'s `SystemParam::State` (E0446);
+/// `Query<MediatedWrite<T>>` and obtain an unmediated `Mut<T>`. A plain
+/// `pub(crate)` leaks through `MediatedMut`'s `SystemParam::State` (E0446);
 /// sealing needs a wrapper state type. Tracked for the hardening pass.
 #[doc(hidden)]
-pub struct RestrictedWrite<T: RestrictedAccess>(PhantomData<T>);
+pub struct MediatedWrite<T: MediatedAccess>(PhantomData<T>);
 
 /// SAFETY:
 /// `fetch` accesses a single component mutably.
 /// This is sound because `update_component_access` adds write access for that component and panics when appropriate.
 /// `update_component_access` adds a `With` filter for a component.
 /// This is sound because `matches_component_set` returns whether the set contains that component.
-unsafe impl<T: RestrictedAccess> WorldQuery for RestrictedWrite<T> {
+unsafe impl<T: MediatedAccess> WorldQuery for MediatedWrite<T> {
     type Fetch<'w> = WriteFetch<'w, T>;
     type State = ComponentId;
 
@@ -2545,7 +2545,7 @@ unsafe impl<T: RestrictedAccess> WorldQuery for RestrictedWrite<T> {
     fn update_component_access(&component_id: &ComponentId, access: &mut FilteredAccess) {
         assert!(
             !access.access().has_read(component_id),
-            "RestrictedMut<{}> conflicts with a previous access in this query. Mutable component access must be unique.",
+            "MediatedMut<{}> conflicts with a previous access in this query. Mutable component access must be unique.",
             DebugName::type_name::<T>(),
         );
         access.add_write(component_id);
@@ -2567,8 +2567,8 @@ unsafe impl<T: RestrictedAccess> WorldQuery for RestrictedWrite<T> {
     }
 }
 
-/// SAFETY: access of `&T` is a subset of `RestrictedWrite<T>`.
-unsafe impl<T: RestrictedAccess> QueryData for RestrictedWrite<T> {
+/// SAFETY: access of `&T` is a subset of `MediatedWrite<T>`.
+unsafe impl<T: MediatedAccess> QueryData for MediatedWrite<T> {
     const IS_READ_ONLY: bool = false;
     const IS_ARCHETYPAL: bool = true;
     type ReadOnly = &'static T;
@@ -2640,19 +2640,19 @@ unsafe impl<T: RestrictedAccess> QueryData for RestrictedWrite<T> {
     }
 }
 
-impl<T: RestrictedAccess> ReleaseStateQueryData for RestrictedWrite<T> {
+impl<T: MediatedAccess> ReleaseStateQueryData for MediatedWrite<T> {
     fn release_state<'w>(item: Self::Item<'w, '_>) -> Self::Item<'w, 'static> {
         item
     }
 }
 
-impl<T: RestrictedAccess> ArchetypeQueryData for RestrictedWrite<T> {}
+impl<T: MediatedAccess> ArchetypeQueryData for MediatedWrite<T> {}
 
 // SAFETY: access is only on the current entity
-unsafe impl<T: RestrictedAccess> IterQueryData for RestrictedWrite<T> {}
+unsafe impl<T: MediatedAccess> IterQueryData for MediatedWrite<T> {}
 
 // SAFETY: access is only on the current entity
-unsafe impl<T: RestrictedAccess> SingleEntityQueryData for RestrictedWrite<T> {}
+unsafe impl<T: MediatedAccess> SingleEntityQueryData for MediatedWrite<T> {}
 
 /// When `Mut<T>` is used in a query, it will be converted to `Ref<T>` when transformed into its read-only form, providing access to change detection methods.
 ///

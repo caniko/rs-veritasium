@@ -52,7 +52,7 @@ pub struct DeriveComponent {
     /// Additional required component registrations that are added in `Component::register_required_components`
     pub additional_requires: Vec<TokenStream>,
     /// Whether this component restricts mutable access to authorized APIs.
-    pub restricted_access: bool,
+    pub mediated_access: bool,
 }
 
 impl DeriveComponent {
@@ -72,7 +72,7 @@ impl DeriveComponent {
             clone_behavior: None,
             map_entities: None,
             additional_requires: Vec::new(),
-            restricted_access: false,
+            mediated_access: false,
         };
 
         let mut require_paths = HashSet::new();
@@ -166,10 +166,10 @@ impl DeriveComponent {
         Ok(attrs)
     }
 
-    /// Marks this component as requiring restricted mutable access.
+    /// Marks this component as requiring mediated mutable access.
     #[must_use]
-    pub fn with_restricted_access(mut self) -> Self {
-        self.restricted_access = true;
+    pub fn with_mediated_access(mut self) -> Self {
+        self.mediated_access = true;
         self
     }
 
@@ -205,19 +205,19 @@ impl DeriveComponent {
             Ok(value) => value,
             Err(err) => Some(err.into_compile_error()),
         };
-        let restricted_access = self.restricted_access;
+        let mediated_access = self.mediated_access;
 
-        if restricted_access && self.immutable {
+        if mediated_access && self.immutable {
             return Err(syn::Error::new(
                 ast.span(),
-                "RestrictedAccess components cannot also be marked immutable",
+                "MediatedAccess components cannot also be marked immutable",
             ));
         }
 
-        if restricted_access && relationship.is_some() {
+        if mediated_access && relationship.is_some() {
             return Err(syn::Error::new(
                 ast.span(),
-                "RestrictedAccess cannot be derived for relationship components, which are immutable",
+                "MediatedAccess cannot be derived for relationship components, which are immutable",
             ));
         }
 
@@ -310,8 +310,8 @@ impl DeriveComponent {
             }
         });
 
-        let mutable_type = if restricted_access {
-            quote! { #bevy_ecs::component::RestrictedMutable }
+        let mutable_type = if mediated_access {
+            quote! { #bevy_ecs::component::MediatedMutable }
         } else {
             (self.immutable || relationship.is_some())
                 .then_some(quote! { #bevy_ecs::component::Immutable })
@@ -367,7 +367,7 @@ impl DeriveComponent {
             #required_component_docs
             impl #impl_generics #bevy_ecs::component::Component for #struct_name #type_generics #where_clause {
                 const STORAGE_TYPE: #bevy_ecs::component::StorageType = #storage;
-                const RESTRICTED_ACCESS: bool = #restricted_access;
+                const MEDIATED_ACCESS: bool = #mediated_access;
                 type Mutability = #mutable_type;
                 fn register_required_components(
                     _requiree: #bevy_ecs::component::ComponentId,

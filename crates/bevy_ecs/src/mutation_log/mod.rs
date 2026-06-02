@@ -1,4 +1,4 @@
-//! Per-world mutation logs for restricted component write pipelines.
+//! Per-world mutation logs for mediated component write pipelines.
 
 use alloc::{vec, vec::Vec};
 use core::marker::PhantomData;
@@ -9,7 +9,7 @@ use crate::{resource::Resource, world::World};
 ///
 /// The initial prototype uses a manual implementation rather than a derive
 /// macro. A future upstream-ready version can derive this from a marker struct
-/// that lists participating restricted components.
+/// that lists participating mediated components.
 pub trait MutationLogSet: Send + Sync + 'static {
     /// Stable domain tag mixed into the genesis hash.
     const DOMAIN_TAG: &'static [u8];

@@ -1,26 +1,26 @@
-use crate::component::{Component, RestrictedMutable};
+use crate::component::{Component, MediatedMutable};
 
 /// Marks a component whose mutable access must be mediated by
-/// [`RestrictedMut`](crate::system::RestrictedMut).
+/// [`MediatedMut`](crate::system::MediatedMut).
 ///
 /// Use cases include audit trails, save systems, undo/redo, time travel,
 /// debugging, and multi-process replication.
 ///
-/// `#[derive(RestrictedAccess)]` also implements [`Component`] with restricted
+/// `#[derive(MediatedAccess)]` also implements [`Component`] with mediated
 /// mutability. Do not combine it with `#[derive(Component)]` on the same type.
-pub trait RestrictedAccess: Component<Mutability = RestrictedMutable> {}
+pub trait MediatedAccess: Component<Mutability = MediatedMutable> {}
 
 #[cfg(test)]
 mod tests {
-    use crate::{component::RestrictedAccess, world::World};
+    use crate::{component::MediatedAccess, world::World};
 
     #[test]
-    fn restricted_access_derive_compiles() {
-        #[derive(RestrictedAccess)]
+    fn mediated_access_derive_compiles() {
+        #[derive(MediatedAccess)]
         struct Audited;
 
-        fn assert_restricted<T: RestrictedAccess>() {}
-        assert_restricted::<Audited>();
+        fn assert_mediated<T: MediatedAccess>() {}
+        assert_mediated::<Audited>();
 
         let mut world = World::new();
         let component_id = world.register_component::<Audited>();
@@ -29,7 +29,7 @@ mod tests {
             .get_info(component_id)
             .expect("registered component info should exist");
 
-        assert!(component_info.restricted_access());
+        assert!(component_info.mediated_access());
         assert!(component_info.mutable());
     }
 }

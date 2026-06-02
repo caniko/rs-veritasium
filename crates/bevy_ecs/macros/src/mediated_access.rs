@@ -3,11 +3,11 @@ use proc_macro::TokenStream;
 use quote::quote;
 use syn::{parse_macro_input, parse_quote, DeriveInput, Path};
 
-pub fn derive_restricted_access(input: TokenStream) -> TokenStream {
+pub fn derive_mediated_access(input: TokenStream) -> TokenStream {
     let component_input = input.clone();
     let mut component_ast = parse_macro_input!(component_input as DeriveInput);
     let derive_component = match DeriveComponent::parse(&component_ast, StorageAttribute::Allowed) {
-        Ok(value) => value.with_restricted_access(),
+        Ok(value) => value.with_mediated_access(),
         Err(e) => return e.into_compile_error().into(),
     };
     let bevy_ecs_path: Path = crate::bevy_ecs_path();
@@ -22,7 +22,7 @@ pub fn derive_restricted_access(input: TokenStream) -> TokenStream {
     ast.generics
         .make_where_clause()
         .predicates
-        .push(parse_quote! { Self: #bevy_ecs_path::component::Component<Mutability = #bevy_ecs_path::component::RestrictedMutable> });
+        .push(parse_quote! { Self: #bevy_ecs_path::component::Component<Mutability = #bevy_ecs_path::component::MediatedMutable> });
 
     let struct_name = &ast.ident;
     let (impl_generics, type_generics, where_clause) = &ast.generics.split_for_impl();
@@ -30,7 +30,7 @@ pub fn derive_restricted_access(input: TokenStream) -> TokenStream {
     TokenStream::from(quote! {
         #component_impl
 
-        impl #impl_generics #bevy_ecs_path::component::RestrictedAccess for #struct_name #type_generics #where_clause {
+        impl #impl_generics #bevy_ecs_path::component::MediatedAccess for #struct_name #type_generics #where_clause {
         }
     })
 }
