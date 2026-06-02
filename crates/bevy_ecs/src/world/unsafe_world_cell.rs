@@ -1151,6 +1151,13 @@ impl<'w> UnsafeEntityCell<'w> {
             return Err(GetEntityMutByIdError::ComponentIsImmutable);
         }
 
+        // Restricted components withhold their mutable pointer from safe untyped
+        // access; the only in-place `&mut` path is `RestrictedMut<T>`. Without this
+        // check, untyped by-id access is a safe bypass of the restriction.
+        if info.restricted_access() {
+            return Err(GetEntityMutByIdError::ComponentIsRestricted);
+        }
+
         // SAFETY: entity_location is valid, component_id is valid as checked by the line above
         unsafe {
             get_component_and_ticks(
@@ -1242,6 +1249,10 @@ pub enum GetEntityMutByIdError {
     /// invariants.
     #[error("the `Component` is immutable")]
     ComponentIsImmutable,
+    /// The [`Component`] uses restricted access. A mutable reference is only
+    /// available through `RestrictedMut<T>`, not safe untyped access.
+    #[error("the `Component` uses restricted access; mutate it through `RestrictedMut<T>`")]
+    ComponentIsRestricted,
     /// This [`Entity`] does not have the desired [`Component`].
     #[error("the `Component` could not be found")]
     ComponentNotFound,

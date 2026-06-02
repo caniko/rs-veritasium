@@ -2491,6 +2491,11 @@ impl<T: Component<Mutability = Mutable>> ContiguousQueryData for &mut T {
 
 /// [`QueryData`] used by [`RestrictedMut`](crate::system::RestrictedMut) to
 /// authorize writes to [`RestrictedAccess`] components.
+///
+/// TODO(mediated-access): seal so downstream cannot name
+/// `Query<RestrictedWrite<T>>` and obtain an unrestricted `Mut<T>`. A plain
+/// `pub(crate)` leaks through `RestrictedMut`'s `SystemParam::State` (E0446);
+/// sealing needs a wrapper state type. Tracked for the hardening pass.
 #[doc(hidden)]
 pub struct RestrictedWrite<T: RestrictedAccess>(PhantomData<T>);
 
