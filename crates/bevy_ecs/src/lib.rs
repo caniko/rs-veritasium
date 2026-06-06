@@ -97,8 +97,8 @@ pub mod prelude {
         spawn::{Spawn, SpawnIter, SpawnRelated, SpawnWith, WithOneRelated, WithRelated},
         system::{
             Command, Commands, Deferred, EntityCommand, EntityCommands, If, In, InMut, InRef,
-            IntoSystem, Local, NonSend, NonSendMut, ParamSet, Populated, Query, ReadOnlySystem,
-            Res, ResMut, MediatedMut, Single, System, SystemIn, SystemInput, SystemParamBuilder,
+            IntoSystem, Local, MediatedMut, NonSend, NonSendMut, ParamSet, Populated, Query,
+            ReadOnlySystem, Res, ResMut, Single, System, SystemIn, SystemInput, SystemParamBuilder,
             SystemParamFunction,
         },
         template::{template, FromTemplate, Template},

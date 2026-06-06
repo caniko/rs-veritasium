@@ -207,7 +207,8 @@ mod tests {
 
     #[test]
     fn mediated_mut_systemparam_works() {
-        assert_send_sync::<<MediatedMut<'static, 'static, MediatedCounter> as SystemParam>::State>();
+        assert_send_sync::<<MediatedMut<'static, 'static, MediatedCounter> as SystemParam>::State>(
+        );
 
         fn increment(mut counters: MediatedMut<MediatedCounter>, target: Res<Target>) {
             counters

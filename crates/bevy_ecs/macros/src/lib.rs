@@ -5,11 +5,11 @@
 extern crate proc_macro;
 
 mod event;
+mod mediated_access;
 mod message;
 mod query_data;
 mod query_filter;
 mod resource;
-mod mediated_access;
 mod template;
 mod variant_defaults;
 mod world_query;

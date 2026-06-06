@@ -1,4 +1,4 @@
-use alloc::{vec::Vec};
+use alloc::vec::Vec;
 
 use bevy_platform::collections::HashMap;
 use bevy_ptr::Ptr;

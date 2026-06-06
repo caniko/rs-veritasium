@@ -5,7 +5,7 @@ use crate::{
         ComponentTicksMut, ComponentTicksRef, ContiguousComponentTicksMut,
         ContiguousComponentTicksRef, ContiguousMut, ContiguousRef, MaybeLocation, Tick,
     },
-    component::{Component, ComponentId, Components, Mutable, MediatedAccess, StorageType},
+    component::{Component, ComponentId, Components, MediatedAccess, Mutable, StorageType},
     entity::{Entities, Entity, EntityLocation},
     query::{
         access_iter::{EcsAccessLevel, EcsAccessType},

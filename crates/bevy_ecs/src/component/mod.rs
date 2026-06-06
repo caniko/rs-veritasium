@@ -3,16 +3,16 @@
 mod clone;
 mod constants;
 mod info;
+mod mediated_access;
 mod register;
 mod required;
-mod mediated_access;
 
 pub use clone::*;
 pub use constants::*;
 pub use info::*;
+pub use mediated_access::*;
 pub use register::*;
 pub use required::*;
-pub use mediated_access::*;
 
 use crate::{
     entity::EntityMapper,
