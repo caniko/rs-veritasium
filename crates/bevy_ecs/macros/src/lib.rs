@@ -5,6 +5,7 @@
 extern crate proc_macro;
 
 mod event;
+mod mediated_access;
 mod message;
 mod query_data;
 mod query_filter;
@@ -852,6 +853,15 @@ pub fn derive_component(input: TokenStream) -> TokenStream {
             Err(err) => return err.into_compile_error().into(),
         };
     TokenStream::from(impl_component)
+}
+
+/// Implement the `MediatedAccess` trait and a mediated `Component` impl.
+#[proc_macro_derive(
+    MediatedAccess,
+    attributes(component, require, relationship, relationship_target, entities)
+)]
+pub fn derive_mediated_access(input: TokenStream) -> TokenStream {
+    mediated_access::derive_mediated_access(input)
 }
 
 /// Implement the `FromWorld` trait.
