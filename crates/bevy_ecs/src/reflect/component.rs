@@ -318,13 +318,13 @@ impl<C: Component + Reflect + TypePath> FromType<C> for ReflectComponent {
                 entity.insert(component);
             },
             apply: |mut entity, reflected_component| {
-                if !C::Mutability::MUTABLE {
+                if !C::Mutability::MUTABLE || C::MEDIATED_ACCESS {
                     let name = DebugName::type_name::<C>();
                     let name = name.shortname();
-                    panic!("Cannot call `ReflectComponent::apply` on component {name}. It is immutable, and cannot modified through reflection");
+                    panic!("Cannot call `ReflectComponent::apply` on component {name}. It is immutable or uses mediated access, and cannot be modified through reflection");
                 }
 
-                // SAFETY: guard ensures `C` is a mutable component
+                // SAFETY: guard ensures `C` is a mutable, unmediated component
                 let mut component = unsafe { entity.get_mut_assume_mutable::<C>() }.unwrap();
                 component.apply(reflected_component);
             },
@@ -333,7 +333,7 @@ impl<C: Component + Reflect + TypePath> FromType<C> for ReflectComponent {
                                      registry,
                                      mut mapper,
                                      relationship_hook_mode| {
-                if C::Mutability::MUTABLE {
+                if C::Mutability::MUTABLE && !C::MEDIATED_ACCESS {
                     // SAFETY: guard ensures `C` is a mutable component
                     if let Some(mut component) = unsafe { entity.get_mut_assume_mutable::<C>() } {
                         component.apply(reflected_component.as_partial_reflect());
@@ -373,10 +373,10 @@ impl<C: Component + Reflect + TypePath> FromType<C> for ReflectComponent {
             },
             reflect: |entity| entity.get::<C>().map(|c| c as &dyn Reflect),
             reflect_mut: |entity| {
-                if !C::Mutability::MUTABLE {
+                if !C::Mutability::MUTABLE || C::MEDIATED_ACCESS {
                     let name = DebugName::type_name::<C>();
                     let name = name.shortname();
-                    panic!("Cannot call `ReflectComponent::reflect_mut` on component {name}. It is immutable, and cannot modified through reflection");
+                    panic!("Cannot call `ReflectComponent::reflect_mut` on component {name}. It is immutable or uses mediated access, and cannot be modified through reflection");
                 }
 
                 // SAFETY: guard ensures `C` is a mutable component
@@ -387,10 +387,10 @@ impl<C: Component + Reflect + TypePath> FromType<C> for ReflectComponent {
                 }
             },
             reflect_unchecked_mut: |entity| {
-                if !C::Mutability::MUTABLE {
+                if !C::Mutability::MUTABLE || C::MEDIATED_ACCESS {
                     let name = DebugName::type_name::<C>();
                     let name = name.shortname();
-                    panic!("Cannot call `ReflectComponent::reflect_unchecked_mut` on component {name}. It is immutable, and cannot modified through reflection");
+                    panic!("Cannot call `ReflectComponent::reflect_unchecked_mut` on component {name}. It is immutable or uses mediated access, and cannot be modified through reflection");
                 }
 
                 // SAFETY: reflect_unchecked_mut is an unsafe function pointer used by

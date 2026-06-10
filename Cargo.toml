@@ -2451,6 +2451,30 @@ category = "ECS (Entity Component System)"
 wasm = false
 
 [[example]]
+name = "restricted_access_audit"
+path = "examples/restricted_access_audit.rs"
+# Causes an ICE on docs.rs
+doc-scrape-examples = false
+
+[package.metadata.example.restricted_access_audit]
+name = "Restricted Access Audit"
+description = "Audits writes to a restricted component"
+category = "ECS (Entity Component System)"
+wasm = false
+
+[[example]]
+name = "restricted_access_undo"
+path = "examples/restricted_access_undo.rs"
+# Causes an ICE on docs.rs
+doc-scrape-examples = false
+
+[package.metadata.example.restricted_access_undo]
+name = "Restricted Access Undo"
+description = "Builds undo and redo history from restricted component writes"
+category = "ECS (Entity Component System)"
+wasm = false
+
+[[example]]
 name = "dynamic"
 path = "examples/ecs/dynamic.rs"
 doc-scrape-examples = true

@@ -127,6 +127,7 @@ mod exclusive_function_system;
 mod exclusive_system_param;
 mod function_system;
 mod input;
+mod mediated_mut;
 mod observer_system;
 mod query;
 mod schedule_system;
@@ -145,6 +146,7 @@ pub use exclusive_function_system::*;
 pub use exclusive_system_param::*;
 pub use function_system::*;
 pub use input::*;
+pub use mediated_mut::*;
 pub use observer_system::*;
 pub use query::*;
 pub use schedule_system::*;
@@ -1908,9 +1910,17 @@ mod tests {
     }
 
     #[test]
-    #[cfg_attr(not(feature = "debug"), ignore)]
-    #[should_panic(
-        expected = "Encountered an error in system `bevy_ecs::system::tests::simple_fallible_system::sys`: error"
+    #[cfg_attr(
+        feature = "debug",
+        should_panic(
+            expected = "Encountered an error in system `bevy_ecs::system::tests::simple_fallible_system::sys`: error"
+        )
+    )]
+    #[cfg_attr(
+        not(feature = "debug"),
+        should_panic(
+            expected = "Encountered an error in system `<Enable the debug feature to see the name>`: error"
+        )
     )]
     fn simple_fallible_system() {
         fn sys() -> Result {
@@ -1923,9 +1933,17 @@ mod tests {
     }
 
     #[test]
-    #[cfg_attr(not(feature = "debug"), ignore)]
-    #[should_panic(
-        expected = "Encountered an error in system `bevy_ecs::system::tests::simple_fallible_exclusive_system::sys`: error"
+    #[cfg_attr(
+        feature = "debug",
+        should_panic(
+            expected = "Encountered an error in system `bevy_ecs::system::tests::simple_fallible_exclusive_system::sys`: error"
+        )
+    )]
+    #[cfg_attr(
+        not(feature = "debug"),
+        should_panic(
+            expected = "Encountered an error in system `<Enable the debug feature to see the name>`: error"
+        )
     )]
     fn simple_fallible_exclusive_system() {
         fn sys(_world: &mut World) -> Result {
