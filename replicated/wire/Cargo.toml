@@ -1,0 +1,19 @@
+[package]
+name = "veritasium_wire"
+version = "0.1.0"
+edition = "2024"
+# Provisional MSRV (edition-2024 floor); no Bevy dependency, so the floor is
+# well below the parent veritasium_replicated. Re-derive before publishing.
+rust-version = "1.95"
+description = "Bevy-free wire-identity newtypes shared by the veritasium replication stack: player/seat IDs, battle/round/turn counters, outbound sequences, and peer-id bytes."
+authors = ["Can H. Tartanoglu <canhtart@gmail.com>"]
+license = "MIT OR Apache-2.0"
+keywords = ["replication", "networking", "deterministic", "newtypes"]
+categories = ["game-development", "network-programming"]
+# repository / homepage / documentation: shares veritasium_replicated's pending
+# "crate home" gate; unset until the standalone repo URL is chosen.
+
+[dependencies]
+derive_more = { workspace = true }
+rkyv = { workspace = true }
+smallvec = { workspace = true, features = ["const_generics"] }

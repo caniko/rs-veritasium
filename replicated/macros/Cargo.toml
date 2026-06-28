@@ -1,0 +1,41 @@
+[package]
+name = "veritasium_replicated_macros"
+version = "0.1.0"
+edition = "2024"
+# Provisional MSRV (edition-2024 floor). This crate has no Bevy dependency, so
+# its real floor is lower than the parent `bevy_replicated`; re-derive with
+# cargo-msrv before publishing.
+rust-version = "1.95"
+description = "Procedural macros for bevy_replicated component and resource replication markers."
+authors = ["Can H. Tartanoglu <canhtart@gmail.com>"]
+license = "MIT OR Apache-2.0"
+readme = "README.md"
+keywords = ["bevy", "replication", "macros", "derive"]
+categories = ["game-development", "network-programming"]
+include = [
+    "Cargo.toml",
+    "README.md",
+    "LICENSE",
+    "LICENSE-APACHE",
+    "LICENSE-MIT",
+    "src/**",
+]
+# repository / homepage / documentation: shares bevy_replicated's pending
+# "crate home" gate; unset until the standalone repo URL is chosen.
+
+# Package identity is `veritasium_replicated_macros`; the lib target keeps the
+# `bevy_replicated_macros` alias so the parent crate's re-exports stay stable.
+[lib]
+name = "bevy_replicated_macros"
+proc-macro = true
+
+[dependencies]
+quote = "1"
+syn = { version = "2", features = ["full"] }
+
+[dev-dependencies]
+trybuild = "1"
+
+[package.metadata.docs.rs]
+all-features = true
+rustdoc-args = ["--cfg", "docsrs"]
