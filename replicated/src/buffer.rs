@@ -8,7 +8,7 @@ use bevy::prelude::Resource;
 use crate::ordering::TransactionKey;
 use crate::{
     Mutation, NetworkId, OpaqueId, ReplicationError, ReplicationParticipants, ReplicationPeerId,
-    ReplicationResult, Transaction, WIRE_VERSION, WireError,
+    ReplicationResult, Transaction, WireError, WIRE_VERSION,
 };
 
 #[derive(Debug, Clone, PartialEq, Eq)]

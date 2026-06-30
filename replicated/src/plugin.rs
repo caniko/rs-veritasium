@@ -21,9 +21,9 @@ use crate::buffer::{
     GapDetectionConfig, ReceiveTransactionStatus, TransactionBuffer, TransactionGapAlerts,
 };
 use crate::chain::{
-    ChainHashCheckpoint, ChainHashConfig, ChainHashExchangeState, ChainHashOutbox, ChainHashReport,
-    ChainHistoryCapacity, DivergenceEvent, RemoteChainHashReports, ReplicatedSet, ReplicationChain,
-    process_chain_hash_checkpoints, push_report,
+    process_chain_hash_checkpoints, push_report, ChainHashCheckpoint, ChainHashConfig,
+    ChainHashExchangeState, ChainHashOutbox, ChainHashReport, ChainHistoryCapacity,
+    DivergenceEvent, RemoteChainHashReports, ReplicatedSet, ReplicationChain,
 };
 use crate::policy::{
     CanonicalEventual, ConsistencyModel, OrderingPolicy, ReliableOrdered, ReplicationEngine,
@@ -32,7 +32,7 @@ use crate::policy::{
 use crate::replicated_mut::{ReplicatedComponent, ReplicatedResource};
 use crate::sync_barrier::SyncBarrier;
 use crate::transaction::{ReplicationIdentity, ReplicationParticipants};
-use crate::wire::{TransactionWireId, encode_transaction};
+use crate::wire::{encode_transaction, TransactionWireId};
 use crate::{
     ComponentId, Mutation, NetworkId, OpaqueId, ReplicationError, ReplicationResult, ResourceId,
     Transaction,

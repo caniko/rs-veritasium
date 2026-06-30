@@ -19,7 +19,7 @@ use bevy::prelude::Resource;
 use std::sync::Arc;
 
 use crate::policy::{
-    ConsistencyModel, PassiveScheduler, ReliableOrdered, ReplicationEngine, sealed,
+    sealed, ConsistencyModel, PassiveScheduler, ReliableOrdered, ReplicationEngine,
 };
 use crate::{NetworkId, OpaqueId, ReplicationPeerId, Transaction};
 

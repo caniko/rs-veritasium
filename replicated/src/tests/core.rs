@@ -3,7 +3,7 @@ use std::error::Error as _;
 
 use bevy::ecs::entity::{EntityGeneration, InvalidEntityError};
 use bevy::ecs::query::QueryEntityError;
-use bevy::ecs::schedule::{IntoScheduleConfigs, common_conditions::run_once};
+use bevy::ecs::schedule::{common_conditions::run_once, IntoScheduleConfigs};
 use bevy::prelude::*;
 
 use super::*;
@@ -180,12 +180,11 @@ fn live_replication_filter_suppresses_mediated_modify_capture() {
         .get::<TestHealth>(entity)
         .expect("health exists");
     assert_eq!(health.0, 7);
-    assert!(
-        app.world()
-            .resource::<GossipOutbox>()
-            .envelopes()
-            .is_empty()
-    );
+    assert!(app
+        .world()
+        .resource::<GossipOutbox>()
+        .envelopes()
+        .is_empty());
     assert_eq!(app.world().resource::<ReplicationChain>().count(), 0);
 }
 
@@ -215,12 +214,11 @@ fn direct_remove_on_unbound_entity_records_nothing() {
     app.update();
 
     assert!(app.world().get::<TestHealth>(entity).is_none());
-    assert!(
-        app.world()
-            .resource::<GossipOutbox>()
-            .envelopes()
-            .is_empty()
-    );
+    assert!(app
+        .world()
+        .resource::<GossipOutbox>()
+        .envelopes()
+        .is_empty());
 }
 
 #[test]
@@ -326,12 +324,11 @@ fn direct_insert_on_unbound_entity_records_nothing_then_bound_overwrite_records(
     app.update();
 
     assert_eq!(app.world().get::<TestHealth>(entity).unwrap().0, 3);
-    assert!(
-        app.world()
-            .resource::<GossipOutbox>()
-            .envelopes()
-            .is_empty()
-    );
+    assert!(app
+        .world()
+        .resource::<GossipOutbox>()
+        .envelopes()
+        .is_empty());
 
     app.world_mut()
         .resource_mut::<EntityReplicas>()
@@ -373,12 +370,11 @@ fn received_remove_apply_does_not_echo_to_outbox() {
             .len(),
         1
     );
-    assert!(
-        app.world()
-            .resource::<GossipOutbox>()
-            .envelopes()
-            .is_empty()
-    );
+    assert!(app
+        .world()
+        .resource::<GossipOutbox>()
+        .envelopes()
+        .is_empty());
 }
 
 #[test]
@@ -422,19 +418,16 @@ fn received_insert_apply_does_not_echo_to_outbox_and_peers_converge() {
             .len(),
         1
     );
-    assert!(
-        left.world()
-            .resource::<GossipOutbox>()
-            .envelopes()
-            .is_empty()
-    );
-    assert!(
-        right
-            .world()
-            .resource::<GossipOutbox>()
-            .envelopes()
-            .is_empty()
-    );
+    assert!(left
+        .world()
+        .resource::<GossipOutbox>()
+        .envelopes()
+        .is_empty());
+    assert!(right
+        .world()
+        .resource::<GossipOutbox>()
+        .envelopes()
+        .is_empty());
 }
 
 #[test]
@@ -564,12 +557,11 @@ fn mediated_mut_reports_typed_access_error() {
     app.update();
 
     assert!(app.world().resource::<MediatedAccessObserved>().0);
-    assert!(
-        app.world()
-            .resource::<GossipOutbox>()
-            .envelopes()
-            .is_empty()
-    );
+    assert!(app
+        .world()
+        .resource::<GossipOutbox>()
+        .envelopes()
+        .is_empty());
 }
 
 #[test]
@@ -641,18 +633,16 @@ fn stale_remove_for_despawned_replica_is_skipped() {
 
     app.update();
 
-    assert!(
-        app.world()
-            .resource::<ReplicationFatalQueue>()
-            .errors()
-            .is_empty()
-    );
-    assert!(
-        app.world()
-            .resource::<EntityReplicas>()
-            .entity(OpaqueId(0))
-            .is_none()
-    );
+    assert!(app
+        .world()
+        .resource::<ReplicationFatalQueue>()
+        .errors()
+        .is_empty());
+    assert!(app
+        .world()
+        .resource::<EntityReplicas>()
+        .entity(OpaqueId(0))
+        .is_none());
     assert_eq!(
         app.world()
             .resource::<AppliedTransactions>()

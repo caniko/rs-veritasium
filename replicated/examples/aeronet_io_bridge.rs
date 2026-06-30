@@ -4,12 +4,12 @@
 //! transaction and chain-hash payloads themselves remain the exact rkyv bytes
 //! produced by `bevy_replicated`; Aeronet is only the byte-session queue.
 
-use aeronet_io::{Session, bytes::Bytes, packet::RecvPacket};
-use bevy_replicated::ReplicationPeerId;
+use aeronet_io::{bytes::Bytes, packet::RecvPacket, Session};
 use bevy_replicated::interop::{
     ChannelKind, InboundReplicationPacket, OutboundReplicationPacket,
     OwnedInboundReplicationPacket, ReplicationPacketKind,
 };
+use bevy_replicated::ReplicationPeerId;
 
 const FRAME_TRANSACTION: u8 = 1;
 const FRAME_CHAIN_HASH_REPORT: u8 = 2;

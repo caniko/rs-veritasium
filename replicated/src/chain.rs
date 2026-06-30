@@ -5,7 +5,7 @@ use crate::mutation_log::{LogEntry, MutationLog, MutationLogSet};
 use bevy::prelude::*;
 
 use crate::transaction::{ReplicationIdentity, ReplicationPeerId};
-use crate::wire::{TransactionWireId, WireError, encode_chain_hash_report, encode_transaction};
+use crate::wire::{encode_chain_hash_report, encode_transaction, TransactionWireId, WireError};
 use crate::{NetworkId, ReplicationResult, Transaction};
 
 /// Version mixed into the replication chain genesis hash.

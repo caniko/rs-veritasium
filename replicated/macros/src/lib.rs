@@ -14,7 +14,7 @@
 
 use proc_macro::TokenStream;
 use quote::quote;
-use syn::{DeriveInput, LitInt, parse_macro_input};
+use syn::{parse_macro_input, DeriveInput, LitInt};
 
 #[proc_macro_derive(Replicated, attributes(component, replicated))]
 pub fn derive_replicated(input: TokenStream) -> TokenStream {

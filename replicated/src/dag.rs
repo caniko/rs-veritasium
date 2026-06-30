@@ -56,7 +56,7 @@ impl<D: Send + Sync + 'static> Clone for DagResource<D> {
 impl<D: Send + Sync + 'static> DagResource<D> {
     /// Lock the DAG for mutation. Recovers from poisoned mutex.
     pub fn lock(&self) -> std::sync::MutexGuard<'_, D> {
-        match self.0.0.lock() {
+        match self.0 .0.lock() {
             Ok(guard) => guard,
             Err(poisoned) => {
                 log::error!("DAG mutex was poisoned — recovering");

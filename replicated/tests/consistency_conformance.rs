@@ -1,10 +1,10 @@
 use bevy::prelude::*;
 use bevy_replicated::{
-    AppliedTransactions, AuthorityOrdered, AuthorityOrderedEngine, AuthorityOrderedProposals,
-    AuthorityPeer, CanonicalEventual, CanonicalEventualEngine, ComponentId, ConsistencyModel,
-    EntityReplicas, Mutation, OpaqueId, ReliableOrdered, ReplicatedAppExt, ReplicatedComponent,
-    ReplicatedPlugin, ReplicationChain, ReplicationPeerId, Transaction, WireError,
-    receive_transaction,
+    receive_transaction, AppliedTransactions, AuthorityOrdered, AuthorityOrderedEngine,
+    AuthorityOrderedProposals, AuthorityPeer, CanonicalEventual, CanonicalEventualEngine,
+    ComponentId, ConsistencyModel, EntityReplicas, Mutation, OpaqueId, ReliableOrdered,
+    ReplicatedAppExt, ReplicatedComponent, ReplicatedPlugin, ReplicationChain, ReplicationPeerId,
+    Transaction, WireError,
 };
 
 const COMPONENT_ID: ComponentId = ComponentId(7_001);
@@ -57,10 +57,9 @@ impl ModelExpectations for CanonicalEventual {
 
     fn assert_model_specific(app: &App) {
         assert!(app.world().contains_resource::<CanonicalEventualEngine>());
-        assert!(
-            !app.world()
-                .contains_resource::<AuthorityOrderedProposals<OpaqueId>>()
-        );
+        assert!(!app
+            .world()
+            .contains_resource::<AuthorityOrderedProposals<OpaqueId>>());
     }
 }
 
@@ -82,13 +81,12 @@ impl ModelExpectations for AuthorityOrdered {
             .proposals();
         assert_eq!(proposals.len(), 1);
         assert_eq!(proposals[0].peer_id, READER);
-        assert!(
-            app.world()
-                .resource::<AppliedTransactions<OpaqueId>>()
-                .transactions()
-                .iter()
-                .all(|transaction| transaction.peer_id == AUTHORITY)
-        );
+        assert!(app
+            .world()
+            .resource::<AppliedTransactions<OpaqueId>>()
+            .transactions()
+            .iter()
+            .all(|transaction| transaction.peer_id == AUTHORITY));
     }
 }
 

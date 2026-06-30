@@ -10,9 +10,9 @@ use bevy::prelude::World;
 
 pub use crate::ChannelKind;
 use crate::{
-    ChainHashOutbox, ChainHashReportStatus, GossipOutbox, OrderingPolicy, ReceiveTransactionStatus,
+    decode_chain_hash_report, decode_transaction, receive_chain_hash_report, ChainHashOutbox,
+    ChainHashReportStatus, GossipOutbox, OrderingPolicy, ReceiveTransactionStatus,
     ReplicationParticipants, ReplicationPeerId, TransactionBuffer, TransactionWireId, WireError,
-    decode_chain_hash_report, decode_transaction, receive_chain_hash_report,
 };
 
 /// Kind of replication wire payload carried by a foreign transport packet.

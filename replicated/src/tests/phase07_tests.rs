@@ -355,12 +355,10 @@ fn chain_history_report_emits_evicted_variant() {
             oldest_available: 2,
         }
     ));
-    assert!(
-        outbox
-            .envelopes()
-            .iter()
-            .any(|envelope| envelope.report.applied_count() == Some(2))
-    );
+    assert!(outbox
+        .envelopes()
+        .iter()
+        .any(|envelope| envelope.report.applied_count() == Some(2)));
 }
 
 #[test]

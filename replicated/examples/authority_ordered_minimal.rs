@@ -1,9 +1,9 @@
 use bevy::prelude::*;
 use bevy_replicated::{
-    AppliedTransactions, AuthorityOrdered, AuthorityOrderedProposals, AuthorityPeer, ComponentId,
-    EntityReplicas, Mutation, OpaqueId, ReliableOrdered, ReplicatedAppExt, ReplicatedComponent,
-    ReplicatedPlugin, ReplicationChain, ReplicationPeerId, Transaction, WireError,
-    receive_transaction,
+    receive_transaction, AppliedTransactions, AuthorityOrdered, AuthorityOrderedProposals,
+    AuthorityPeer, ComponentId, EntityReplicas, Mutation, OpaqueId, ReliableOrdered,
+    ReplicatedAppExt, ReplicatedComponent, ReplicatedPlugin, ReplicationChain, ReplicationPeerId,
+    Transaction, WireError,
 };
 
 const COMPONENT_ID: ComponentId = ComponentId(42);

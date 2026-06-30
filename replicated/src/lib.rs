@@ -36,7 +36,7 @@ pub use veritasium_wire as wire_ids;
 
 pub use dag::{DagHandle, DagResource};
 pub use dedup::{KindIndex, KindSenderSeenSet, SeenSet};
-pub use epoch::{EpochPolicy, LocalEpoch, SessionEpoch, try_accept_epoch};
+pub use epoch::{try_accept_epoch, EpochPolicy, LocalEpoch, SessionEpoch};
 
 pub use authority_ordered::{
     AuthorityOrdered, AuthorityOrderedEngine, AuthorityOrderedProposals, AuthorityOrderedRole,
@@ -48,21 +48,21 @@ pub use buffer::{
     TransactionGapAlerts,
 };
 pub use chain::{
-    CHAIN_DOMAIN_TAG, CHAIN_DOMAIN_VERSION, ChainHash, ChainHashCheckpoint, ChainHashConfig,
-    ChainHashEnvelope, ChainHashOutbox, ChainHashReport, ChainHashReportStatus,
-    ChainHistoryCapacity, DivergenceEvent, HashAlgorithm, HistoryEvicted, ReplicatedSet,
-    ReplicationChain, format_hash_short, receive_chain_hash_report, request_chain_hash_report,
+    format_hash_short, receive_chain_hash_report, request_chain_hash_report, ChainHash,
+    ChainHashCheckpoint, ChainHashConfig, ChainHashEnvelope, ChainHashOutbox, ChainHashReport,
+    ChainHashReportStatus, ChainHistoryCapacity, DivergenceEvent, HashAlgorithm, HistoryEvicted,
+    ReplicatedSet, ReplicationChain, CHAIN_DOMAIN_TAG, CHAIN_DOMAIN_VERSION,
 };
 pub use mutation_log::{LogEntry, MutationLog, MutationLogSet};
 pub use ordering::{
-    CanonicalOrderingError, TransactionKey, canonical_transaction_cmp, canonicalize_transactions,
+    canonical_transaction_cmp, canonicalize_transactions, CanonicalOrderingError, TransactionKey,
 };
 pub use plugin::{
+    commit_now, commit_now_as, insert_replicated_resource, insert_replicated_resource_as,
+    receive_transaction, remove_replicated_resource, remove_replicated_resource_as,
     AppliedTransactions, ComponentRegistry, EntityReplicas, GossipOutbox, LiveReplicationFilter,
     RegisteredResource, ReplicatedAppExt, ReplicatedPlugin, ReplicatedResMut, ReplicationFatal,
-    ReplicationFatalQueue, ResourceRegistry, TransactionEnvelope, commit_now, commit_now_as,
-    insert_replicated_resource, insert_replicated_resource_as, receive_transaction,
-    remove_replicated_resource, remove_replicated_resource_as,
+    ReplicationFatalQueue, ResourceRegistry, TransactionEnvelope,
 };
 pub use policy::{
     CanonicalEventual, CanonicalEventualEngine, ChannelKind, ConsistencyMarker, ConsistencyModel,
@@ -76,8 +76,8 @@ pub use transaction::{
     ReplicationParticipants, ReplicationPeerId, ResourceId, Transaction, WIRE_VERSION,
 };
 pub use wire::{
-    TransactionWireId, WireError, decode_chain_hash_report, decode_transaction,
-    encode_chain_hash_report, encode_transaction,
+    decode_chain_hash_report, decode_transaction, encode_chain_hash_report, encode_transaction,
+    TransactionWireId, WireError,
 };
 
 /// Result type returned by replicated ECS APIs.

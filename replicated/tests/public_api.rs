@@ -1,16 +1,16 @@
 use bevy::prelude::*;
-use bevy_replicated::ReliableOrdered;
 use bevy_replicated::interop::{
-    ChannelKind, ChannelSupport, ReplicationPacketKind, drain_world_outbound_packets,
+    drain_world_outbound_packets, ChannelKind, ChannelSupport, ReplicationPacketKind,
 };
+use bevy_replicated::ReliableOrdered;
 use bevy_replicated::{
+    decode_chain_hash_report, decode_transaction, encode_chain_hash_report,
+    insert_replicated_resource_as, receive_transaction, remove_replicated_resource_as,
     AppliedTransactions, ChainHashReport, ComponentId, EntityReplicas, GossipOutbox, Mutation,
     OpaqueId, Replicated, ReplicatedAppExt, ReplicatedComponent, ReplicatedPlugin,
     ReplicatedResMut, ReplicatedResource, ReplicationChain, ReplicationError,
     ReplicationFatalQueue, ReplicationIdentity, ReplicationPeerId, ResourceId, ResourceRegistry,
-    Transaction, TransactionBuffer, decode_chain_hash_report, decode_transaction,
-    encode_chain_hash_report, insert_replicated_resource_as, receive_transaction,
-    remove_replicated_resource_as,
+    Transaction, TransactionBuffer,
 };
 
 const COMPONENT_ID: ComponentId = ComponentId(70_201);
@@ -384,14 +384,13 @@ fn public_replicated_resource_insert_and_remove_helpers_emit_resource_mutations(
     assert_eq!(removed, Some(PublicCounter(12)));
     bevy_replicated::commit_now_as::<OpaqueId>(app.world_mut()).expect("remove commits");
 
-    assert!(
-        app.world()
-            .resource::<GossipOutbox<OpaqueId>>()
-            .envelopes()
-            .iter()
-            .any(|envelope| envelope.transaction.mutations
-                == vec![Mutation::remove_resource(RESOURCE_ID)])
-    );
+    assert!(app
+        .world()
+        .resource::<GossipOutbox<OpaqueId>>()
+        .envelopes()
+        .iter()
+        .any(|envelope| envelope.transaction.mutations
+            == vec![Mutation::remove_resource(RESOURCE_ID)]));
 }
 
 #[test]

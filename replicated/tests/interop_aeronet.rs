@@ -1,17 +1,17 @@
 #![cfg(feature = "aeronet-bridge")]
 
 use aeronet_bevy_platform::time::Instant;
-use aeronet_io::{Session, bytes::Bytes, packet::RecvPacket};
+use aeronet_io::{bytes::Bytes, packet::RecvPacket, Session};
 use bevy::prelude::*;
 use bevy_replicated::interop::{
-    ChannelKind, ChannelSupport, InboundPacketStatus, InboundReplicationPacket, InteropError,
-    OutboundReplicationPacket, ReplicationPacketKind, drain_world_outbound_packets,
-    receive_inbound_packet,
+    drain_world_outbound_packets, receive_inbound_packet, ChannelKind, ChannelSupport,
+    InboundPacketStatus, InboundReplicationPacket, InteropError, OutboundReplicationPacket,
+    ReplicationPacketKind,
 };
 use bevy_replicated::{
-    ComponentId, EntityReplicas, OpaqueId, ReliableOrdered, ReplicatedAppExt, ReplicatedComponent,
-    ReplicatedPlugin, ReplicationChain, ReplicationIdentity, ReplicationPeerId, Transaction,
-    WireError, encode_transaction,
+    encode_transaction, ComponentId, EntityReplicas, OpaqueId, ReliableOrdered, ReplicatedAppExt,
+    ReplicatedComponent, ReplicatedPlugin, ReplicationChain, ReplicationIdentity,
+    ReplicationPeerId, Transaction, WireError,
 };
 
 const COMPONENT_ID: ComponentId = ComponentId(80_001);
@@ -55,11 +55,9 @@ fn aeronet_session_round_trips_transaction_to_identical_chain_hashes() {
 
     let packets = drain_packets(&mut peer_a, ChannelSupport::reliable_ordered_only())
         .expect("aeronet bridge supports the required channel");
-    assert!(
-        packets
-            .iter()
-            .all(|packet| packet.kind == ReplicationPacketKind::Transaction)
-    );
+    assert!(packets
+        .iter()
+        .all(|packet| packet.kind == ReplicationPacketKind::Transaction));
 
     let mut outbound = aeronet_session();
     let mut inbound = aeronet_session();

@@ -7,14 +7,14 @@ use crate::buffer::{
     BufferedTransaction, GapDetectionConfig, TransactionBuffer, TransactionGapAlerts,
 };
 use crate::chain::{
-    ReplicationChain, emit_due_chain_hash_report, process_pending_chain_hash_reports,
+    emit_due_chain_hash_report, process_pending_chain_hash_reports, ReplicationChain,
 };
 use crate::plugin::{
-    AppliedTransactions, ComponentRegistry, EntityReplicas, ResourceRegistry,
-    record_replication_fatal,
+    record_replication_fatal, AppliedTransactions, ComponentRegistry, EntityReplicas,
+    ResourceRegistry,
 };
 use crate::policy::ConsistencyModel;
-use crate::wire::{TransactionWireId, encode_transaction};
+use crate::wire::{encode_transaction, TransactionWireId};
 use crate::{
     MutationTarget, ReplicationError, ReplicationIdentity, ReplicationParticipants,
     ReplicationResult,
