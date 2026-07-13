@@ -11,7 +11,7 @@ note: expected this to be `Mutable`
   |          ^^^^^^^^^^
   = note: required for `&mut MyReplicatedComponent` to implement `QueryData`
 note: required by a bound in `bevy::bevy_ecs::system::Query`
- --> $WORKSPACE/vendor/veritasium/crates/bevy_ecs/src/system/query.rs
+ --> $BEVY/crates/bevy_ecs/src/system/query.rs
   |
   | pub struct Query<'world, 'state, D: QueryData, F: QueryFilter = ()> {
   |                                     ^^^^^^^^^ required by this bound in `Query`
@@ -30,7 +30,7 @@ note: expected this to be `Mutable`
   |          ^^^^^^^^^^
   = note: required for `&mut MyReplicatedComponent` to implement `QueryData`
 note: required by a bound in `bevy::bevy_ecs::system::Query`
- --> $WORKSPACE/vendor/veritasium/crates/bevy_ecs/src/system/query.rs
+ --> $BEVY/crates/bevy_ecs/src/system/query.rs
   |
   | pub struct Query<'world, 'state, D: QueryData, F: QueryFilter = ()> {
   |                                     ^^^^^^^^^ required by this bound in `Query`
@@ -44,7 +44,7 @@ error[E0277]: `&mut bevy::bevy_ecs::system::Query<'_, '_, &mut MyReplicatedCompo
   |
   = help: the trait `IntoIterator` is not implemented for `&mut bevy::bevy_ecs::system::Query<'_, '_, &mut MyReplicatedComponent>`
 help: the following other types implement trait `IntoIterator`
- --> $WORKSPACE/vendor/veritasium/crates/bevy_ecs/src/system/query.rs
+ --> $BEVY/crates/bevy_ecs/src/system/query.rs
   |
   | impl<'w, 's, D: IterQueryData, F: QueryFilter> IntoIterator for Query<'w, 's, D, F> {
   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ `bevy::bevy_ecs::system::Query<'_, '_, D, F>`
@@ -65,7 +65,7 @@ error[E0277]: `for<'a, 'b, 'c> fn(bevy::bevy_ecs::system::Query<'a, 'b, &'c mut 
    |
    = help: the trait `bevy::bevy_ecs::system::IntoSystem<(), (), _>` is not implemented for fn item `for<'a, 'b, 'c> fn(bevy::bevy_ecs::system::Query<'a, 'b, &'c mut MyReplicatedComponent>) {bad_system}`
 help: the following other types implement trait `bevy::bevy_ecs::system::IntoSystem<In, Out, Marker>`
-  --> $WORKSPACE/vendor/veritasium/crates/bevy_ecs/src/system/builder.rs
+  --> $BEVY/crates/bevy_ecs/src/system/builder.rs
    |
    | / impl<Marker, In, Out, Func, Builder> IntoSystem<In, Out, (IsBuilderSystem, Marker)>
    | |     for IntoBuilderSystem<Marker, In, Out, Func, Builder>
@@ -76,7 +76,7 @@ help: the following other types implement trait `bevy::bevy_ecs::system::IntoSys
    | |     Builder: SystemParamBuilder<Func::Param> + Send + Sync + 'static,
    | |_____________________________________________________________________^ `IntoBuilderSystem<Marker, In, Out, Func, Builder>` implements `bevy::bevy_ecs::system::IntoSystem<In, Out, (bevy::bevy_ecs::system::IsBuilderSystem, Marker)>`
    |
-  ::: $WORKSPACE/vendor/veritasium/crates/bevy_ecs/src/system/adapter_system.rs
+  ::: $BEVY/crates/bevy_ecs/src/system/adapter_system.rs
    |
    | / impl<Func, S, I, O, M> IntoSystem<Func::In, Func::Out, (IsAdapterSystemMarker, I, O, M)>
    | |     for IntoAdapterSystem<Func, S>
@@ -86,7 +86,7 @@ help: the following other types implement trait `bevy::bevy_ecs::system::IntoSys
    | |     S: IntoSystem<I, O, M>,
    | |___________________________^ `IntoAdapterSystem<Func, S>` implements `bevy::bevy_ecs::system::IntoSystem<<Func as Adapt<<S as bevy::bevy_ecs::system::IntoSystem<I, O, M>>::System>>::In, <Func as Adapt<<S as bevy::bevy_ecs::system::IntoSystem<I, O, M>>::System>>::Out, (bevy::bevy_ecs::system::IsAdapterSystemMarker, I, O, M)>`
    |
-  ::: $WORKSPACE/vendor/veritasium/crates/bevy_ecs/src/system/combinator.rs
+  ::: $BEVY/crates/bevy_ecs/src/system/combinator.rs
    |
    | / impl<A, B, IA, OA, IB, OB, MA, MB> IntoSystem<IA, OB, (IsPipeSystemMarker, OA, IB, MA, MB)>
    | |     for IntoPipeSystem<A, B>
@@ -98,7 +98,7 @@ help: the following other types implement trait `bevy::bevy_ecs::system::IntoSys
    | |____________________________________________^ `IntoPipeSystem<A, B>` implements `bevy::bevy_ecs::system::IntoSystem<IA, OB, (bevy::bevy_ecs::system::IsPipeSystemMarker, OA, IB, MA, MB)>`
    = note: required for `for<'a, 'b, 'c> fn(bevy::bevy_ecs::system::Query<'a, 'b, &'c mut MyReplicatedComponent>) {bad_system}` to implement `IntoScheduleConfigs<Box<(dyn bevy::bevy_ecs::system::System<In = (), Out = ()> + 'static)>, _>`
 note: required by a bound in `bevy::bevy_app::App::add_systems`
-  --> $WORKSPACE/vendor/veritasium/crates/bevy_app/src/app.rs
+  --> $BEVY/crates/bevy_app/src/app.rs
    |
    |     pub fn add_systems<M>(
    |            ----------- required by a bound in this associated function

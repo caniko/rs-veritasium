@@ -10,7 +10,7 @@ note: expected this to be `Mutable`
  4 | #[derive(Replicated, Clone, rkyv::Archive, rkyv::Serialize, rkyv::Deserialize)]
    |          ^^^^^^^^^^
 note: required by a bound in `EntityWorldMut::<'w>::get_mut`
-  --> $WORKSPACE/vendor/veritasium/crates/bevy_ecs/src/world/entity_access/world_mut.rs
+  --> $BEVY/crates/bevy_ecs/src/world/entity_access/world_mut.rs
    |
    |     pub fn get_mut<T: Component<Mutability = Mutable>>(&mut self) -> Option<Mut<'_, T>> {
    |                                 ^^^^^^^^^^^^^^^^^^^^ required by this bound in `EntityWorldMut::<'w>::get_mut`

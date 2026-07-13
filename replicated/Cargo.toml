@@ -36,47 +36,40 @@ include = [
 # derive macros' emitted `::bevy_replicated::` paths stay stable. Workspace
 # consumers depend on it through the renamed workspace entry
 # `bevy_replicated = { package = "veritasium_replicated", ... }`.
+[workspace]
+resolver = "3"
+
 [lib]
 name = "bevy_replicated"
 
 [features]
 default = []
-aeronet-bridge = ["dep:aeronet_bevy_platform", "dep:aeronet_io"]
 [dependencies]
 # Permanent fork coupling: the mediated component write gate (`MediatedAccess`,
 # `MediatedMutable`, `MediatedMut`) adds a variant to the sealed
 # `ComponentMutability` trait and reaches `bevy_ecs` query internals.
 # Reproducing it requires forking `bevy_ecs` — exactly what `vendor/veritasium`
-# (codeberg `caniko/rs-veritasium`, branch `regicide-patches-vX.Y.Z`) does
-# with its two-patch stack (observer ordering rewrite + mediated access v2
-# kernel). This is a deliberate permanent divergence from released Bevy; see
-# `.skills/update-veritasium/SKILL.md` for the per-release rebase recipe.
+# (codeberg `caniko/rs-veritasium`, branch `trunk`) does with its two semantic
+# patches (observer ordering rewrite + mediated access v2 kernel), followed by
+# the in-fork replication workspace. This is a deliberate permanent divergence
+# from released Bevy; see
+# `.agents/skills/update-veritasium/SKILL.md` for the per-release rebase recipe.
 # The `version` on the macros dep below is required for a future `cargo publish`
 # and is otherwise inert while the path dependency resolves locally.
 # See docs/src/architecture/bevy-replicated-vendor-coupling.md.
-bevy = { version = "0.19.0", default-features = false, features = ["std", "bevy_state"] }
+bevy = { path = "..", version = "0.19.0", default-features = false, features = ["std", "bevy_state"] }
 bevy_replicated_macros = { package = "veritasium_replicated_macros", path = "macros", version = "0.1.0" }
 blake3 = { version = "1", default-features = true }
-log = { workspace = true }
-rustc-hash = { workspace = true }
+log = { version = "0.4", features = ["max_level_debug", "release_max_level_warn"] }
+rustc-hash = "2.1"
 veritasium_wire = { path = "wire", version = "0.1.0" }
 rkyv = { version = "0.8", default-features = true }
 sha2 = "0.11"
-thiserror = { workspace = true }
-
-# Optional proof bridge only. `aeronet_io` 0.20 is on released Bevy 0.18 while
-# this crate still uses the vendored 0.19-dev fork, so the example/test bridge
-# treats Aeronet as a byte-session queue and never mixes Bevy ECS types.
-aeronet_bevy_platform = { package = "bevy_platform", version = "0.18.0", default-features = false, features = ["std"], optional = true }
-aeronet_io = { version = "0.20.0", optional = true }
+thiserror = "2.0"
 
 [dev-dependencies]
-proptest = { workspace = true }
+proptest = "1.4"
 trybuild = "1"
-
-[[example]]
-name = "aeronet_io_bridge"
-required-features = ["aeronet-bridge"]
 
 [package.metadata.docs.rs]
 all-features = true

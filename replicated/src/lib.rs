@@ -7,7 +7,6 @@
 //! # Cargo Features
 //!
 //! - `default`: empty.
-//! - `aeronet-bridge`: enables the optional Aeronet byte-session proof bridge.
 
 extern crate self as bevy_replicated;
 

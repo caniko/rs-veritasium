@@ -15,6 +15,7 @@ dxil.dll
 
 # Cargo
 Cargo.lock
+!replicated/Cargo.lock
 .cargo/config
 .cargo/config.toml
 

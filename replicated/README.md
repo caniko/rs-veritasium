@@ -50,8 +50,8 @@ adopted** because no crates.io release exists for outside projects to consume.
   convergence and `AuthorityOrdered` for single-writer total ordering.
 - **Foreign-transport convention** — `interop` drains `GossipOutbox` /
   `ChainHashOutbox` and feeds inbound wire bytes without requiring downstream
-  transports to implement a sealed trait. The `aeronet-bridge` feature carries
-  a byte-queue proof over `aeronet_io`; it is not enabled by default.
+  transports to implement a sealed trait. Transport adapters own their session
+  queues and depend only on these byte-level helpers.
 
 ## Framework-author transport boundary
 
@@ -195,11 +195,11 @@ This gate is **not inlinable** into a downstream crate: it adds a variant to the
 *sealed* `ComponentMutability` trait, adds an associated const to the
 `Component` trait, and implements a `QueryData` over private `bevy_ecs`
 internals. Reproducing it requires forking `bevy_ecs` — exactly what
-`vendor/veritasium` (codeberg `caniko/rs-veritasium`, branch
-`regicide-patches-v0.19.0`) does with its two-patch stack (observer ordering
-rewrite + mediated access v2 kernel). This is a deliberate permanent divergence
-from released Bevy; see `.skills/update-veritasium/SKILL.md` for the per-release
-rebase recipe.
+`vendor/veritasium` (codeberg `caniko/rs-veritasium`, branch `trunk`) does with
+its two semantic ECS patches (observer ordering rewrite + mediated access v2
+kernel), followed by this in-fork workspace. This is a deliberate permanent
+divergence from released Bevy; see `.agents/skills/update-veritasium/SKILL.md`
+for the per-release rebase recipe.
 
 For the full investigation, see
 [`bevy-replicated-vendor-coupling.md`][coupling-doc].

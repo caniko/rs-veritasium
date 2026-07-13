@@ -1,4 +1,4 @@
-//! Builds an undo/redo stack on top of restricted writes.
+//! Builds an undo/redo stack on top of mediated writes.
 //!
 //! The undo stack stores whole pre-states for readability. Real applications can
 //! choose smaller deltas, command objects, or any other log shape they need.
@@ -8,7 +8,7 @@ use bevy::{app::AppExit, prelude::*};
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 struct Stroke(usize);
 
-#[derive(Clone, Debug, PartialEq, Eq, RestrictedAccess)]
+#[derive(Clone, Debug, PartialEq, Eq, MediatedAccess)]
 struct DrawingState {
     strokes: Vec<Stroke>,
 }
@@ -109,7 +109,7 @@ fn apply_next_action(
     drawing: Res<Drawing>,
     mut step: ResMut<Step>,
     mut history: ResMut<History>,
-    mut states: RestrictedMut<DrawingState>,
+    mut states: MediatedMut<DrawingState>,
     mut commands: Commands,
 ) {
     let Some(action) = SCRIPT.get(step.0).copied() else {

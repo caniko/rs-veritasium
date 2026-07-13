@@ -1,6 +1,6 @@
-//! Builds an application-specific audit trail on top of restricted writes.
+//! Builds an application-specific audit trail on top of mediated writes.
 //!
-//! `RestrictedMut<AccountBalance>` is the only safe mutable path. This example's
+//! `MediatedMut<AccountBalance>` is the only safe mutable path. This example's
 //! policy emits its own event after each authorized write, and an observer turns
 //! those events into the audit-log shape this application wants.
 
@@ -8,7 +8,7 @@ use bevy::{app::AppExit, prelude::*};
 
 const DELTAS: [i64; 7] = [25, -10, 40, -5, -20, 15, 30];
 
-#[derive(RestrictedAccess)]
+#[derive(MediatedAccess)]
 struct AccountBalance {
     cents: i64,
 }
@@ -72,7 +72,7 @@ fn setup(mut commands: Commands) {
 fn apply_next_delta(
     account: Res<Account>,
     mut step: ResMut<Step>,
-    mut balances: RestrictedMut<AccountBalance>,
+    mut balances: MediatedMut<AccountBalance>,
     mut commands: Commands,
 ) {
     let Some(delta) = DELTAS.get(step.0).copied() else {
