@@ -33,6 +33,11 @@ class ManifestTests(unittest.TestCase):
         with self.assertRaises(maintain.MaintenanceError):
             maintain.version("main")
 
+    def test_current_stack_verifies(self):
+        result = maintain.verify(maintain.load_manifest(), allow_dirty=True)
+        self.assertEqual(result["state"], "green")
+        self.assertGreaterEqual(len(result["commits"]), 5)
+
 
 if __name__ == "__main__":
     unittest.main()
