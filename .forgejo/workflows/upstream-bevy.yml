@@ -13,7 +13,7 @@ jobs:
     steps:
       - uses: https://code.forgejo.org/actions/checkout@v4
       - name: verify complete fork stack
-        run: python3 maintenance/maintain.py verify
+        run: PYTHONDONTWRITEBYTECODE=1 python3 maintenance/maintain.py verify
 
   discover-release:
     if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
@@ -21,4 +21,4 @@ jobs:
     steps:
       - uses: https://code.forgejo.org/actions/checkout@v4
       - name: discover stable Bevy release
-        run: python3 maintenance/maintain.py discover --json
+        run: PYTHONDONTWRITEBYTECODE=1 python3 maintenance/maintain.py discover --json
