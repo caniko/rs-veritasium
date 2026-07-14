@@ -1,0 +1,102 @@
+{
+  "schema": 1,
+  "branch": "trunk",
+  "upstream": {
+    "remote": "upstream",
+    "repository": "https://github.com/bevyengine/bevy.git",
+    "tag": "v0.19.0",
+    "commit": "c6f634ca9f406d68ba5109d921247b654cb42c10"
+  },
+  "archive_tag": "archive/bevy-{version}-distribution",
+  "layers": [
+    {
+      "id": "observer-ordering-v1",
+      "kind": "semantic",
+      "required": true,
+      "selectors": [
+        {"kind": "commit", "value": "0674ebc1de616f6893e4b13f734bb8d05dee3997"},
+        {"kind": "trailer", "value": "observer-ordering-v1"},
+        {"kind": "subject-prefix", "value": "Observer ordering rewrite for regicide"}
+      ],
+      "paths": [
+        "_release-content/release-notes/",
+        "crates/bevy_app/src/app.rs",
+        "crates/bevy_ecs/"
+      ]
+    },
+    {
+      "id": "mediated-access-v2",
+      "kind": "semantic",
+      "required": true,
+      "selectors": [
+        {"kind": "commit", "value": "4d373f7c0b1ef0198cf9265fd255198711ab1177"},
+        {"kind": "trailer", "value": "mediated-access-v2"},
+        {"kind": "subject-prefix", "value": "Mediated access v2 kernel"}
+      ],
+      "paths": [
+        "Cargo.toml",
+        "crates/bevy_ecs/",
+        "examples/restricted_access_"
+      ]
+    },
+    {
+      "id": "replicated-workspace-v1",
+      "kind": "payload",
+      "required": true,
+      "selectors": [
+        {"kind": "commit", "value": "f47c3ac9ce8ce63d95c379d0cefd3a879090acc9"},
+        {"kind": "trailer", "value": "replicated-workspace-v1"},
+        {"kind": "subject-prefix", "value": "feat: add veritasium_replicated substrate"}
+      ],
+      "paths": ["replicated/", "examples/authority_ordered_minimal.rs", "examples/aeronet_io_bridge.rs"]
+    },
+    {
+      "id": "replicated-formatting-v1",
+      "kind": "mechanical",
+      "required": false,
+      "selectors": [
+        {"kind": "commit", "value": "7ce95fe28b668f5764b645ce5a7bc345cacbd108"},
+        {"kind": "trailer", "value": "replicated-formatting-v1"},
+        {"kind": "subject-prefix", "value": "style: format replicated substrate exports"}
+      ],
+      "paths": ["replicated/"]
+    },
+    {
+      "id": "replicated-cutover-v1",
+      "kind": "payload",
+      "required": true,
+      "selectors": [
+        {"kind": "commit", "value": "fbba2055e961e23ca909f872f9ce0db4288ece84"},
+        {"kind": "trailer", "value": "replicated-cutover-v1"},
+        {"kind": "subject-prefix", "value": "chore: finalize replicated substrate workspace cutover"}
+      ],
+      "paths": [".gitignore", "examples/", "replicated/"]
+    },
+    {
+      "id": "maintenance-tool-v1",
+      "kind": "mechanical",
+      "required": false,
+      "selectors": [
+        {"kind": "trailer", "value": "maintenance-tool-v1"},
+        {"kind": "path-prefix", "value": "maintenance/"},
+        {"kind": "path-prefix", "value": ".forgejo/workflows/upstream-bevy.yml"}
+      ],
+      "paths": ["maintenance/", ".forgejo/workflows/upstream-bevy.yml"]
+    }
+  ],
+  "validation": {
+    "fork": [
+      ["cargo", "run", "-p", "ci", "--", "lints"],
+      ["cargo", "run", "-p", "ci", "--", "compile-check"],
+      ["cargo", "test", "-p", "bevy_ecs", "--lib"],
+      ["cargo", "test", "--manifest-path", "replicated/Cargo.toml", "--locked", "--offline"],
+      ["cargo", "check", "--manifest-path", "replicated/Cargo.toml", "--locked", "--offline", "--all-targets"]
+    ],
+    "parent": [
+      ["cargo", "metadata", "--locked", "--offline", "--format-version", "1"],
+      ["cargo", "check", "--workspace", "--all-targets", "--locked"],
+      ["tools/ci/check-bevy-single-identity.sh"],
+      ["cargo", "test", "--manifest-path", "vendor/veritasium/replicated/Cargo.toml", "--locked", "--offline"]
+    ]
+  }
+}
