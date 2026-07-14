@@ -360,6 +360,62 @@ def prepare(manifest: dict[str, Any], tag: str, *, keep_worktree: bool = True) -
         raise
 
 
+def markdown_report(result: dict[str, Any]) -> str:
+    lines = [
+        "# Veritasium maintenance result",
+        "",
+        f"- State: `{result.get('state', 'unknown')}`",
+        f"- Base: `{result.get('base', {}).get('tag', 'unknown')}`",
+        f"- Base SHA: `{result.get('base', {}).get('commit', 'unknown')}`",
+        f"- Head: `{result.get('head', 'unknown')}`",
+        "",
+        "## Replay",
+        "",
+        "| Commit | Layer | Kind | Subject |",
+        "|---|---|---|---|",
+    ]
+    for item in result.get("commits", []):
+        subject = item["subject"].replace("|", "\\|")
+        lines.append(
+            f"| `{item['commit'][:12]}` | `{item['layer']}` | "
+            f"`{item['kind']}` | {subject} |"
+        )
+    if result.get("error"):
+        lines.extend(["", "## Error", "", f"```text\n{result['error']}\n```"])
+    return "\n".join(lines) + "\n"
+
+
+def write_report(result: dict[str, Any], output_dir: Path) -> None:
+    output_dir.mkdir(parents=True, exist_ok=True)
+    write_json(output_dir / "maintenance-result.json", result)
+    (output_dir / "maintenance-report.md").write_text(
+        markdown_report(result), encoding="utf-8"
+    )
+
+
+def promote_plan(manifest: dict[str, Any], candidate: Path) -> dict[str, Any]:
+    candidate_manifest = load_manifest(candidate / "maintenance" / "stack.json")
+    result = verify(candidate_manifest, cwd=candidate, head="HEAD")
+    old_head = current_head(manifest)
+    old_tag = manifest["upstream"]["tag"].lstrip("v")
+    archive_tag = manifest["archive_tag"].format(version=old_tag)
+    if git("rev-parse", "--verify", archive_tag, cwd=ROOT, check=False):
+        raise MaintenanceError(f"archive tag already exists locally: {archive_tag}")
+    candidate_head = result["head"]
+    result["promotion"] = {
+        "old_head": old_head,
+        "candidate_head": candidate_head,
+        "archive_tag": archive_tag,
+        "commands": [
+            f"git tag -a {archive_tag} {old_head} -m 'Archive Bevy {old_tag} distribution'",
+            f"git push origin {archive_tag}",
+            f"git push origin {candidate_head}:refs/heads/{manifest['branch']} "
+            f"--force-with-lease=refs/heads/{manifest['branch']}:{old_head}",
+        ],
+    }
+    return result
+
+
 def parser() -> argparse.ArgumentParser:
     root = argparse.ArgumentParser(description=__doc__)
     sub = root.add_subparsers(dest="command", required=True)
@@ -374,6 +430,15 @@ def parser() -> argparse.ArgumentParser:
     prepare_parser = sub.add_parser("prepare", help="replay the stack onto a release tag")
     prepare_parser.add_argument("tag", help="stable Bevy release tag, e.g. v0.20.0")
     prepare_parser.add_argument("--remove-on-error", action="store_true")
+    report_parser = sub.add_parser("report", help="write a structured verification report")
+    report_parser.add_argument("--output-dir", default="maintenance-artifacts")
+    report_parser.add_argument("--head", help="ref or SHA to verify instead of trunk")
+    report_parser.add_argument("--base", help="release tag to use for a candidate")
+    report_parser.add_argument("--allow-dirty", action="store_true")
+    promote_parser = sub.add_parser(
+        "promote-plan", help="show the archive and force-with-lease promotion plan"
+    )
+    promote_parser.add_argument("candidate", type=Path)
     return root
 
 
@@ -394,6 +459,24 @@ def main(argv: Iterable[str] | None = None) -> int:
             print(json.dumps(result, indent=2) if args.json else f"{result['state']}: {result['latest']['tag']}")
         elif args.command == "prepare":
             result = prepare(manifest, args.tag, keep_worktree=not args.remove_on_error)
+            print(json.dumps(result, indent=2))
+        elif args.command == "report":
+            try:
+                result = verify(
+                    manifest,
+                    head=args.head,
+                    base_tag=args.base,
+                    allow_dirty=args.allow_dirty,
+                )
+            except MaintenanceError as exc:
+                result = {"state": "blocked", "error": str(exc)}
+                write_report(result, Path(args.output_dir))
+                print(json.dumps(result, indent=2))
+                return 2
+            write_report(result, Path(args.output_dir))
+            print(json.dumps(result, indent=2))
+        elif args.command == "promote-plan":
+            result = promote_plan(manifest, args.candidate.resolve())
             print(json.dumps(result, indent=2))
         return 0
     except MaintenanceError as exc:
